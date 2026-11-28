@@ -1,15 +1,18 @@
 {
   "max_safe_feed_rate_Lmin": {
-    "(a) T_max criterion": 300.0,
+    "(a) T_max criterion": null,
     "(b) MTSR criterion": 12.486374641172487,
     "(c) Morbidelli-Varma peak": 4.154387235458064,
     "design: (a) AND (b)": 12.486374641172487
   },
   "max_safe_feed_min_time_min": {
-    "(a) T_max criterion": 1.0,
+    "(a) T_max criterion": null,
     "(b) MTSR criterion": 24.026189235967824,
     "(c) Morbidelli-Varma peak": 72.21281575281989,
     "design: (a) AND (b)": 24.026189235967824
+  },
+  "not_limiting_in_scan": {
+    "(a) T_max criterion": "not reached: passes at every scanned rate up to 300 L/min (all B in 1 min), where T_max = 66.9 C against the 85 C limit"
   },
   "cooling_failure_nominal": {
     "no interlock": {

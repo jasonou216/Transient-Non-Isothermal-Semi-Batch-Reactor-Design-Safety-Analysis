@@ -118,9 +118,12 @@ def main():
     para(doc, "4. Runaway and cooling failure (Part 9)", bold=True, size=12)
     s9 = json.loads((TAB / "part9_safety_summary.json").read_text())
     q = s9["max_safe_feed_rate_Lmin"]
-    rows = [(k, v, s9["max_safe_feed_min_time_min"][k]) for k, v in q.items()]
+    rows = [(k, "not reached" if v is None else v,
+             "not reached" if v is None else s9["max_safe_feed_min_time_min"][k]) for k, v in q.items()]
     table(doc, pd.DataFrame(rows, columns=["criterion", "max feed rate (L/min)", "min feed time (min)"]),
           "Table E. Maximum safe feed rate by criterion (nominal case).", "results/tables/part9_safety_summary.json")
+    for k, note in s9.get("not_limiting_in_scan", {}).items():
+        para(doc, f"{k}: {note}.", italic=True, size=8.5)
     rows = [(c, v["t_fail"], v["T_at_fail"] - K, v["MTSR_at_fail"] - K, v["T_max"] - K, v["TMR_min"])
             for c, v in s9["cooling_failure_nominal"].items()]
     table(doc, pd.DataFrame(rows, columns=["case", "worst failure time (min)", "T at failure (C)",
@@ -141,6 +144,11 @@ def main():
              "max_heating_rate_K_min"]]
     table(doc, tr, "Table H. Feed-trip setting against nuisance trips and the worst cooling-failure peak.",
           "results/tables/part10_trip_sweep.csv")
+    mu = json.loads((TAB / "part10_design_summary.json").read_text()).get("min_UA_meeting_target")
+    if mu and mu.get("UA_W_K") is not None:
+        para(doc, f"Smallest jacket UA on the grid at which a safe design still meets X_A = {C.TARGET_X}: "
+                  f"{mu['UA_W_K']:.1f} W/K ({mu['UA_factor']:.2f} x the installed jacket)"
+                  + (" (at the grid edge: an upper bound only)." if mu["at_grid_edge"] else "."), size=9)
     for s in ["fig10_conversion_vs_UA", "fig11_recommended_design"]:
         n = figure(doc, n, s, found)
 

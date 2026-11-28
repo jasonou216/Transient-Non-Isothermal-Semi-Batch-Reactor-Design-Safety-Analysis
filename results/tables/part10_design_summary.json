@@ -1,5 +1,11 @@
 {
   "UA_scaled_W_K": 672.2107119835746,
+  "min_UA_meeting_target": {
+    "UA_factor": 0.02,
+    "UA_W_K": 13.444214239671492,
+    "at_grid_edge": false,
+    "note": "smallest UA on the grid at which some safe design meets the target; if at_grid_edge is true the real minimum is lower and this is only an upper bound"
+  },
   "recommended": {
     "policy": "staged",
     "t_feed": 98.67985940279371,

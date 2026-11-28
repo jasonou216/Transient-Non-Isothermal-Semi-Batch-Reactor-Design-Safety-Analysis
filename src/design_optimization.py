@@ -27,7 +27,8 @@ from common import (fig_path, full_reactor, full_V_B, load_fit, mark_feed, proce
 from semi_batch_model import constant_feed, metrics, simulate, staged_feed
 from safety_analysis import T_SAFE_FAIL, T_SAFE_NORMAL, cooling_failure_scan, is_safe
 
-UA_FACTORS = [0.25, 0.5, 0.75, 1.0, 1.5, 2.0]
+UA_FACTORS = [0.01, 0.02, 0.05, 0.1, 0.25, 0.5, 0.75, 1.0, 1.5, 2.0]   # x ua_scaled(); low end extended so the
+#    minimum UA that meets the target is found, not just bounded by the grid edge
 TC_GRID = [303.15, 313.15, 323.15, 333.15, 343.15]
 T_FEED_GRID = np.geomspace(15, 200, 12)
 STAGED = dict(frac=[0.3, 0.5, 0.7], ratio=[1 / 3, 3.0])          # ratio = q1/q2
@@ -182,7 +183,14 @@ def main(dataset):
     fig.savefig(fig_path(dataset, "fig12_monte_carlo"))
     plt.close(fig)
 
-    summary = dict(UA_scaled_W_K=UA0, recommended=dict(rec_d, UA_W_K=rec_d["UA_factor"] * UA0),
+    ok = grid[grid.safe & (grid.XA_end >= C.TARGET_X)]
+    ua_min = float(ok.UA_factor.min()) if len(ok) else None
+    min_ua = dict(UA_factor=ua_min, UA_W_K=None if ua_min is None else ua_min * UA0,
+                  at_grid_edge=ua_min == min(UA_FACTORS),
+                  note=("smallest UA on the grid at which some safe design meets the target; if at_grid_edge "
+                        "is true the real minimum is lower and this is only an upper bound"))
+    summary = dict(UA_scaled_W_K=UA0, min_UA_meeting_target=min_ua,
+                   recommended=dict(rec_d, UA_W_K=rec_d["UA_factor"] * UA0),
                    recommended_meets_target=met,
                    recommended_metrics={k: rec[k] for k in ["XA_end", "T_max", "MTSR_max", "margin_K", "S_max", "acc_max"]},
                    worst_cooling_failure={c: worst[c][0] for c in worst},

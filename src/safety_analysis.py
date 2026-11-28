@@ -66,17 +66,29 @@ def main(dataset):
     q = scan.q.to_numpy()
     scan["MV_sensitivity"] = np.gradient(scan.T_max.to_numpy(), np.log(q)) / scan.T_max
     scan.to_csv(table_path(dataset, "part9_feed_rate_scan"), index=False)
-    lim = {}
+    lim, censored = {}, {}
     ok_a = scan.T_max <= T_SAFE_NORMAL
     ok_b = scan.MTSR_max <= T_SAFE_FAIL
-    lim["(a) T_max criterion"] = scan.loc[ok_a, "q"].max() if ok_a.any() else np.nan
-    lim["(b) MTSR criterion"] = scan.loc[ok_b, "q"].max() if ok_b.any() else np.nan
+
+    def limit(name, ok, col, bound):
+        """Largest scanned q that passes. If even the fastest scanned feed passes, the criterion is
+        not limiting in the scanned range: report None (not the scan edge) and say why."""
+        if ok.all():
+            i = scan.q.idxmax()
+            censored[name] = (f"not reached: passes at every scanned rate up to {scan.q[i]:.0f} L/min "
+                              f"(all B in {scan.t_feed[i]:.0f} min), where {col} = {scan[col][i] - 273.15:.1f} C "
+                              f"against the {bound - 273.15:.0f} C limit")
+            return None
+        return scan.loc[ok, "q"].max() if ok.any() else np.nan
+    lim["(a) T_max criterion"] = limit("(a) T_max criterion", ok_a, "T_max", T_SAFE_NORMAL)
+    lim["(b) MTSR criterion"] = limit("(b) MTSR criterion", ok_b, "MTSR_max", T_SAFE_FAIL)
     i_mv = int(scan.MV_sensitivity.idxmax())
     # a peak at the edge of the scanned range is not a sensitivity peak -> no MV runaway found
     lim["(c) Morbidelli-Varma peak"] = scan.q[i_mv] if 0 < i_mv < len(scan) - 1 else np.nan
-    lim["design: (a) AND (b)"] = scan.loc[ok_a & ok_b, "q"].max() if (ok_a & ok_b).any() else np.nan
+    lim["design: (a) AND (b)"] = limit("design: (a) AND (b)", ok_a & ok_b, "MTSR_max", T_SAFE_FAIL)
     summary["max_safe_feed_rate_Lmin"] = lim
-    summary["max_safe_feed_min_time_min"] = {k: full_V_B() / v for k, v in lim.items()}
+    summary["max_safe_feed_min_time_min"] = {k: (None if v is None else full_V_B() / v) for k, v in lim.items()}
+    summary["not_limiting_in_scan"] = censored
 
     fig, ax = plt.subplots(1, 2, figsize=(11, 4))
     ax[0].semilogx(q, scan.T_max, "o-", ms=3, label="T_max (normal operation)")
