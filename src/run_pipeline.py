@@ -48,6 +48,12 @@ FIGURES = {
                        "fitting run. Top: concentrations; bottom: temperature; dotted line: feed stops."),
     "fig02_fit_residuals": ("Part 6", "Residuals (data minus model) against time. Random scatter about zero "
                             "means the model explains the data to within the measurement noise."),
+    "fig13_arrhenius": ("Part 6", "Arrhenius check: ln k against 1000/T. Lines: each refit's k(T) with its 95 % band; "
+                        "points: k fitted to each run alone (E_a and dH held at the final fit) at the run's mean T."),
+    "fig14_parameter_history": ("Part 5, 6", "Estimates and 95 % confidence intervals of k (at a common 315 K), E_a and "
+                                "dH after each refit."),
+    "fig15_kinetics_along_runs": ("Part 6", "Fitted kinetics inside each bench run: k(T(t)), rate r = k C_A C_B, and the "
+                                  "three heat flows (reaction, jacket, cold feed)."),
     "fig03_validation_": ("Part 7", "Validation run predicted with the fitted parameters and no retuning. "
                           "Shaded band: 95 % range from the parameter uncertainty."),
     "fig04_plant_nominal_profiles": ("Part 8", "1000 L reactor, nominal case, against time: conversion of A, "
@@ -89,6 +95,8 @@ TABLES = {
     "part5_fit_history": ("Part 5, 6", "Parameter estimates and 95 % CIs after each refit (Table 4 evidence "
                           "that the budget was used adaptively)."),
     "part6_fitted_parameters": ("Part 6", "Table 5: fitted parameters with standard errors and 95 % CIs."),
+    "part6_per_run_k": ("Part 6", "Arrhenius check: k fitted to each run alone against the global fit at that "
+                        "run's mean temperature."),
     "part6_parameter_correlation": ("Part 6", "Correlation between the fitted parameters."),
     "part6_truth_recovery_selftest": ("Part 6", "Self-test only: true parameters against the fitted 95 % CIs."),
     "part7_validation_errors": ("Part 7", "Table 6: validation errors (RMSE, bias, peak error)."),
@@ -161,6 +169,22 @@ def findings(dataset):
         out["fig07_cooling_failure"] = (f"Finding: worst cooling failure reaches {cf['no interlock']['T_max'] - K:.1f} C "
                                         f"if the feed continues and {cf['high-T interlock']['T_max'] - K:.1f} C with the "
                                         f"{C.T_TRIP - K:.0f} C feed trip.")
+    pk = res / "part6_per_run_k.csv"
+    if pk.exists():
+        t = pd.read_csv(pk)
+        out["fig13_arrhenius"] = (f"Finding: k fitted to each run alone lies within "
+                                  f"{100 * (t.ratio_run_to_global - 1).abs().max():.1f} % of the global Arrhenius line "
+                                  f"(|z| <= {t.z.abs().max():.2f}) across {t.T_mean_K.min() - 273.15:.0f} to "
+                                  f"{t.T_mean_K.max() - 273.15:.0f} C, so one E_a describes all runs.")
+    fh = res / "part5_fit_history.csv"
+    if fh.exists():
+        t = pd.read_csv(fh)
+        e = t[t.parameter == "Ea"]
+        inside = all(lo <= est <= hi for est, lo, hi in
+                     zip(e.estimate.iloc[1:], e.ci95_low.iloc[:-1], e.ci95_high.iloc[:-1]))
+        out["fig14_parameter_history"] = ("Finding: the E_a 95 % CI changed from +/-" + " to +/-".join(
+            f"{v:.1f} %" for v in e.rel_95CI_pct) + " as runs were added; each new E_a estimate "
+            + ("lies inside" if inside else "falls OUTSIDE") + " the previous interval.")
     d = j("part10_design_summary")
     if d:
         r, m, w = d["recommended"], d["recommended_metrics"], d["worst_cooling_failure"]

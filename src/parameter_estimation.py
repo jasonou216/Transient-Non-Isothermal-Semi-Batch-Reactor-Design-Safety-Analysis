@@ -160,20 +160,135 @@ def write_processed_runs(runs, kin, dataset):
         out.to_csv(processed_path(dataset, f"{run['run_id']}_processed.csv"), index=False, float_format="%.6g")
 
 
+T_COMMON = 315.0   # K, temperature at which k is compared across fits (the Fit 2 reference)
+
+
+def ln_k_at(res, T):
+    """ln k(T) and its standard error from a fit: ln k(T) = ln k_ref - (Ea/R)(1/T - 1/T_ref),
+    variance by the delta method, g^T Cov g with g = [1, -(1000/R)(1/T - 1/T_ref), 0]."""
+    th, cov = res["theta"], res["cov"]
+    a = -1e3 / C.R * (1.0 / np.asarray(T, float) - 1.0 / res["T_ref"])
+    lnk = th[0] + a * th[1]
+    var = cov[0, 0] + a**2 * cov[1, 1] + 2 * a * cov[0, 1]
+    return lnk, np.sqrt(var)
+
+
 def fit_history(runs, final_res):
     """Refit at each milestone in config.FIT_MILESTONES (plus the full set) so the report can show
-    how the confidence intervals shrank as runs were added. Written to part5_fit_history.csv."""
+    how the estimates and confidence intervals changed as runs were added (part5_fit_history.csv).
+    Also returns the fit results themselves, for the plots."""
     sizes = sorted({n for n in C.FIT_MILESTONES if n < len(runs)} | {len(runs)})
-    rows = []
+    rows, fits = [], []
     for i, n in enumerate(sizes, 1):
         res = final_res if n == len(runs) else fit(runs[:n])
+        fits.append((f"Fit {i}", [x["run_id"] for x in runs[:n]], res))
         tab, _ = report(res)
-        for _, r in tab.iterrows():
+        lnk, se = ln_k_at(res, T_COMMON)
+        tq = student_t.ppf(0.975, res["dof"])
+        extra = dict(parameter=f"k @ {T_COMMON:.0f} K (common T)", units="L/(mol min)", estimate=np.exp(lnk),
+                     ci95_low=np.exp(lnk - tq * se), ci95_high=np.exp(lnk + tq * se), **{"rel_95CI_%": 100 * tq * se})
+        for r in [*tab.to_dict("records"), extra]:
             rows.append(dict(fit=f"Fit {i}", runs=", ".join(x["run_id"] for x in runs[:n]), n_runs=n,
-                             T_ref_K=res["T_ref"], s2=res["s2"], n_obs=res["n"], parameter=r["parameter"], units=r["units"],
-                             estimate=r["estimate"], ci95_low=r["ci95_low"], ci95_high=r["ci95_high"],
-                             rel_95CI_pct=r["rel_95CI_%"]))
+                             T_ref_K=res["T_ref"], s2=res["s2"], n_obs=res["n"], parameter=r["parameter"],
+                             units=r["units"], estimate=r["estimate"], ci95_low=r["ci95_low"],
+                             ci95_high=r["ci95_high"], rel_95CI_pct=r["rel_95CI_%"]))
+    return pd.DataFrame(rows), fits
+
+
+def per_run_k(runs, res):
+    """Arrhenius check: fit ln k for each run on its own (E_a and dH held at the global fit), at the
+    run's mean measured temperature. If the Arrhenius form holds, every run's k lies on the global
+    line ln k = ln k_ref - (Ea/R)(1/T - 1/T_ref). Written to part6_per_run_k.csv."""
+    th, sig = res["theta"], res["sig"]
+    rows = []
+    for run in runs:
+        Tm = float(run["data"]["T"].mean())
+        lnk0, se_glob = ln_k_at(res, Tm)
+        f = least_squares(lambda x: residuals(np.array([x[0], th[1], th[2]]), [run], Tm, sig), [lnk0],
+                          diff_step=1e-5)
+        n = f.fun.size
+        s2 = float(f.fun @ f.fun / (n - 1))
+        se = float(np.sqrt(s2 / (f.jac[:, 0] @ f.jac[:, 0])))
+        tq = student_t.ppf(0.975, n - 1)
+        rows.append(dict(run=run["run_id"], T_mean_K=Tm, T_min_K=float(run["data"]["T"].min()),
+                         T_max_K=float(run["data"]["T"].max()), k_run=float(np.exp(f.x[0])),
+                         k_run_ci95_low=float(np.exp(f.x[0] - tq * se)), k_run_ci95_high=float(np.exp(f.x[0] + tq * se)),
+                         k_global=float(np.exp(lnk0)), ratio_run_to_global=float(np.exp(f.x[0] - lnk0)),
+                         z=float((f.x[0] - lnk0) / np.hypot(se, se_glob))))
     return pd.DataFrame(rows)
+
+
+def plot_kinetics(runs, res, fits, prk, dataset):
+    """fig13 Arrhenius check, fig14 parameter history, fig15 kinetics along each run."""
+    # fig13: ln k against 1000/T, per-run points, global lines with 95 % bands
+    Tall = np.concatenate([r["data"]["T"].to_numpy() for r in runs])
+    T = np.linspace(Tall.min() - 5, Tall.max() + 5, 100)
+    fig, ax = plt.subplots(figsize=(6.4, 4.2))
+    for (name, ids, rr), c, ls in zip(fits, ["C7", "C0", "C2", "C3"], ["--", "-", "-.", ":"]):
+        lnk, se = ln_k_at(rr, T)
+        tq = student_t.ppf(0.975, rr["dof"])
+        ax.plot(1e3 / T, lnk, ls, color=c, label=f"{name} ({', '.join(ids)}): Ea = {rr['theta'][1]:.1f} kJ/mol")
+        ax.fill_between(1e3 / T, lnk - tq * se, lnk + tq * se, color=c, alpha=0.15)
+    yerr = [np.log(prk.k_run) - np.log(prk.k_run_ci95_low), np.log(prk.k_run_ci95_high) - np.log(prk.k_run)]
+    ax.errorbar(1e3 / prk.T_mean_K, np.log(prk.k_run), yerr=yerr, fmt="ko", ms=5, capsize=3,
+                label="each run fitted alone (95 % CI)")
+    for _, r in prk.iterrows():
+        ax.annotate(f"{r.run} ({r.T_mean_K - 273.15:.0f} C)", (1e3 / r.T_mean_K, np.log(r.k_run)),
+                    textcoords="offset points", xytext=(6, -12), fontsize=8)
+    ax.set_xlabel("1000 / T (1/K)")
+    ax.set_ylabel("ln k  (k in L/(mol min))")
+    ax.set_title("Arrhenius check: one straight line through all runs?", fontsize=10)
+    ax.legend(fontsize=7)
+    fig.savefig(fig_path(dataset, "fig13_arrhenius"))
+    plt.close(fig)
+
+    # fig14: estimates and 95 % CIs after each refit
+    labels = [f"{n}\n({', '.join(ids)})" for n, ids, _ in fits]
+    fig, ax = plt.subplots(1, 3, figsize=(11, 3.6))
+    for j, (name, ids, rr) in enumerate(fits):
+        tab, _ = report(rr)
+        tq = student_t.ppf(0.975, rr["dof"])
+        lnk, se = ln_k_at(rr, T_COMMON)
+        vals = [(np.exp(lnk), np.exp(lnk - tq * se), np.exp(lnk + tq * se))] + \
+               [(r.estimate, r.ci95_low, r.ci95_high) for r in tab.itertuples()][1:]
+        for a, (est, lo, hi) in zip(ax, vals):
+            a.errorbar([j], [est], yerr=[[est - lo], [hi - est]], fmt="o", capsize=5, color="C0")
+            a.annotate(f"{est:.4g}\n[{lo:.4g}, {hi:.4g}]", (j, est), textcoords="offset points", xytext=(8, 0),
+                       fontsize=7, va="center")
+    for a, t in zip(ax, [f"k at {T_COMMON:.0f} K (L/(mol min))", "E_a (kJ/mol)", "dH_rxn (kJ/mol)"]):
+        a.set_title(t, fontsize=10)
+        a.set_xticks(range(len(fits)))
+        a.set_xticklabels(labels, fontsize=8)
+        a.set_xlim(-0.5, len(fits) - 0.3)
+    fig.suptitle("Parameter estimates and 95 % confidence intervals after each refit", fontsize=11)
+    fig.subplots_adjust(top=0.82, wspace=0.45)
+    fig.savefig(fig_path(dataset, "fig14_parameter_history"))
+    plt.close(fig)
+
+    # fig15: what the fitted kinetics do inside each bench run
+    kin = kin_from_theta(res["theta"], res["T_ref"])
+    fig, ax = plt.subplots(3, len(runs), figsize=(3.6 * len(runs), 8), squeeze=False, sharex="col")
+    for j, run in enumerate(runs):
+        d, cond = run["data"], run["cond"]
+        rx = bench_reactor(cond)
+        sim = simulate(rx, kin, d["t"].max(), n=600)
+        ax[0, j].plot(sim.t, kin.k(sim["T"]), color="C0")
+        ax[0, j].set_title(f"{run['run_id']}: T0 = {cond['T0'] - 273.15:.0f} C", fontsize=9)
+        ax[1, j].plot(sim.t, sim.r, color="C3")
+        ax[2, j].plot(sim.t, sim.Qrxn_W, label="reaction")
+        ax[2, j].plot(sim.t, sim.Qjac_W, label="jacket")
+        ax[2, j].plot(sim.t, sim.Qfeed_W, label="cold feed")
+        ax[2, j].axhline(0, color="k", lw=0.6)
+        ax[2, j].set_xlabel("t (min)")
+        for a in ax[:, j]:
+            mark_feed(a, rx.feed)
+    ax[0, 0].set_ylabel("k(T(t))  (L/(mol min))")
+    ax[1, 0].set_ylabel("r = k C_A C_B  (mol/(L min))")
+    ax[2, 0].set_ylabel("heat flow (W)")
+    ax[2, 0].legend(fontsize=7)
+    fig.suptitle("Fitted kinetics inside each bench run (dotted line: feed stops)", fontsize=11)
+    fig.savefig(fig_path(dataset, "fig15_kinetics_along_runs"))
+    plt.close(fig)
 
 
 def main(dataset):
@@ -192,7 +307,12 @@ def main(dataset):
                    n_obs=res["n"], dof=res["dof"], JtJ_condition_number=res["cond_number"],
                    runs=[r["run_id"] for r in runs]), processed_path(dataset, "fitted_parameters.json"))
     plot_runs(runs, kin, dataset)
-    fit_history(runs, res).to_csv(table_path(dataset, "part5_fit_history"), index=False)
+    hist, fits = fit_history(runs, res)
+    hist.to_csv(table_path(dataset, "part5_fit_history"), index=False)
+    prk = per_run_k(runs, res)
+    prk.to_csv(table_path(dataset, "part6_per_run_k"), index=False)
+    plot_kinetics(runs, res, fits, prk, dataset)
+    print("Per-run k (Arrhenius check):\n" + prk.round(5).to_string(index=False))
     write_processed_runs(runs, kin, dataset)
     print(table.to_string(index=False, float_format=lambda x: f"{x:.4g}"))
     print("Correlation:\n" + corr.round(3).to_string())

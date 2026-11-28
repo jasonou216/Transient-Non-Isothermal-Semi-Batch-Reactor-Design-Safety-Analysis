@@ -103,6 +103,8 @@ Cov = s²(JᵀJ)⁻¹ then gives the standard errors and 95 % confidence interva
 step) and `data/processed/<run>_processed.csv` (each measurement, the model at the same time, and
 the residual).
 
+It also writes the fit history (`part5_fit_history.csv`, fig14), the per-run Arrhenius check (`part6_per_run_k.csv`, fig13) and the kinetics inside each run (fig15). The equations are in `docs/model_equations.md`.
+
 **What to look at.** s² close to 1 means the model fits to within the noise. Residuals should
 scatter randomly about zero; a trend means a missing effect. A wide CI means the data so far do not
 pin that parameter down.

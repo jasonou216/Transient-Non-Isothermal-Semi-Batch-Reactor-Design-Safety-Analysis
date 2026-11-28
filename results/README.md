@@ -42,6 +42,9 @@ Recommended design (target X_A = 0.92 in 240 min):
 | [fig10_conversion_vs_UA.png](figures/fig10_conversion_vs_UA.png) | Part 10 | Best safe conversion reachable at each jacket UA. The recommended design is chosen at the installed jacket (config.UA_SELECTION). |
 | [fig11_recommended_design.png](figures/fig11_recommended_design.png) | Part 10 | Recommended design: feed-rate schedule, temperature, MTSR and conversion in normal operation, and the worst-case cooling failure with and without the interlock. |
 | [fig12_monte_carlo.png](figures/fig12_monte_carlo.png) | Part 11 | Monte Carlo over the fitted-parameter uncertainty: spread of conversion and MTSR for the recommended design. |
+| [fig13_arrhenius.png](figures/fig13_arrhenius.png) | Part 6 | Arrhenius check: ln k against 1000/T. Lines: each refit's k(T) with its 95 % band; points: k fitted to each run alone (E_a and dH held at the final fit) at the run's mean T. |
+| [fig14_parameter_history.png](figures/fig14_parameter_history.png) | Part 5, 6 | Estimates and 95 % confidence intervals of k (at a common 315 K), E_a and dH after each refit. |
+| [fig15_kinetics_along_runs.png](figures/fig15_kinetics_along_runs.png) | Part 6 | Fitted kinetics inside each bench run: k(T(t)), rate r = k C_A C_B, and the three heat flows (reaction, jacket, cold feed). |
 
 ### fig01_fit_runs (Part 6)
 
@@ -127,6 +130,28 @@ Monte Carlo over the fitted-parameter uncertainty: spread of conversion and MTSR
 
 **Finding: P(unsafe) = 0.0 % over the parameter covariance; 5th-percentile X_A = 0.928. Mixing and UA-scaling uncertainty are not sampled.**
 
+### fig13_arrhenius (Part 6)
+
+![fig13_arrhenius](figures/fig13_arrhenius.png)
+
+Arrhenius check: ln k against 1000/T. Lines: each refit's k(T) with its 95 % band; points: k fitted to each run alone (E_a and dH held at the final fit) at the run's mean T.
+
+**Finding: k fitted to each run alone lies within 0.3 % of the global Arrhenius line (|z| <= 0.54) across 26 to 62 C, so one E_a describes all runs.**
+
+### fig14_parameter_history (Part 5, 6)
+
+![fig14_parameter_history](figures/fig14_parameter_history.png)
+
+Estimates and 95 % confidence intervals of k (at a common 315 K), E_a and dH after each refit.
+
+**Finding: the E_a 95 % CI changed from +/-47.2 % to +/-0.5 % as runs were added; each new E_a estimate lies inside the previous interval.**
+
+### fig15_kinetics_along_runs (Part 6)
+
+![fig15_kinetics_along_runs](figures/fig15_kinetics_along_runs.png)
+
+Fitted kinetics inside each bench run: k(T(t)), rate r = k C_A C_B, and the three heat flows (reaction, jacket, cold feed).
+
 ## Tables
 
 | File | Report | What it holds |
@@ -149,6 +174,7 @@ Monte Carlo over the fitted-parameter uncertainty: spread of conversion and MTSR
 | [part5_next_2_runs_after_3.csv](tables/part5_next_2_runs_after_3.csv) | Part 5 | Recommended batch of next runs, chosen jointly (greedy D-optimal). |
 | [part6_fitted_parameters.csv](tables/part6_fitted_parameters.csv) | Part 6 | Table 5: fitted parameters with standard errors and 95 % CIs. |
 | [part6_parameter_correlation.csv](tables/part6_parameter_correlation.csv) | Part 6 | Correlation between the fitted parameters. |
+| [part6_per_run_k.csv](tables/part6_per_run_k.csv) | Part 6 | Arrhenius check: k fitted to each run alone against the global fit at that run's mean temperature. |
 | [part8_nominal_summary.json](tables/part8_nominal_summary.json) | Part 8 | Nominal full-scale case: conditions and key results. |
 | [part9_cooling_failure_scan.csv](tables/part9_cooling_failure_scan.csv) | Part 9 | Outcome of cooling loss at each failure time. |
 | [part9_feed_rate_scan.csv](tables/part9_feed_rate_scan.csv) | Part 9 | Peak temperature, MTSR and conversion for each feed time. |
@@ -156,14 +182,16 @@ Monte Carlo over the fitted-parameter uncertainty: spread of conversion and MTSR
 
 ### part5_fit_history
 
-| fit   | runs       |   n_runs |   T_ref_K |    s2 |   n_obs | parameter     | units       |   estimate |   ci95_low |   ci95_high |   rel_95CI_pct |
-|:------|:-----------|---------:|----------:|------:|--------:|:--------------|:------------|-----------:|-----------:|------------:|---------------:|
-| Fit 1 | R1         |        1 |       300 | 1.004 |     600 | k_ref @ 300 K | L/(mol min) |   0.006546 |   0.006487 |    0.006606 |         0.9124 |
-| Fit 1 | R1         |        1 |       300 | 1.004 |     600 | Ea            | kJ/mol      |  47.15     |  24.89     |   69.41     |        47.22   |
-| Fit 1 | R1         |        1 |       300 | 1.004 |     600 | dH_rxn        | kJ/mol      | -84.14     | -86.99     |  -81.28     |         3.392  |
-| Fit 2 | R1, R2, R3 |        3 |       315 | 1.002 |    1800 | k_ref @ 315 K | L/(mol min) |   0.01964  |   0.01953  |    0.01976  |         0.5756 |
-| Fit 2 | R1, R2, R3 |        3 |       315 | 1.002 |    1800 | Ea            | kJ/mol      |  57.7      |  57.42     |   57.98     |         0.485  |
-| Fit 2 | R1, R2, R3 |        3 |       315 | 1.002 |    1800 | dH_rxn        | kJ/mol      | -83.6      | -84.29     |  -82.91     |         0.8274 |
+| fit   | runs       |   n_runs |   T_ref_K |    s2 |   n_obs | parameter            | units       |   estimate |   ci95_low |   ci95_high |   rel_95CI_pct |
+|:------|:-----------|---------:|----------:|------:|--------:|:---------------------|:------------|-----------:|-----------:|------------:|---------------:|
+| Fit 1 | R1         |        1 |       300 | 1.004 |     600 | k_ref @ 300 K        | L/(mol min) |   0.006546 |   0.006487 |    0.006606 |         0.9124 |
+| Fit 1 | R1         |        1 |       300 | 1.004 |     600 | Ea                   | kJ/mol      |  47.15     |  24.89     |   69.41     |        47.22   |
+| Fit 1 | R1         |        1 |       300 | 1.004 |     600 | dH_rxn               | kJ/mol      | -84.14     | -86.99     |  -81.28     |         3.392  |
+| Fit 1 | R1         |        1 |       300 | 1.004 |     600 | k @ 315 K (common T) | L/(mol min) |   0.0161   |   0.01048  |    0.02473  |        42.91   |
+| Fit 2 | R1, R2, R3 |        3 |       315 | 1.002 |    1800 | k_ref @ 315 K        | L/(mol min) |   0.01964  |   0.01953  |    0.01976  |         0.5756 |
+| Fit 2 | R1, R2, R3 |        3 |       315 | 1.002 |    1800 | Ea                   | kJ/mol      |  57.7      |  57.42     |   57.98     |         0.485  |
+| Fit 2 | R1, R2, R3 |        3 |       315 | 1.002 |    1800 | dH_rxn               | kJ/mol      | -83.6      | -84.29     |  -82.91     |         0.8274 |
+| Fit 2 | R1, R2, R3 |        3 |       315 | 1.002 |    1800 | k @ 315 K (common T) | L/(mol min) |   0.01964  |   0.01953  |    0.01976  |         0.5756 |
 
 ### part4_verification_checks
 

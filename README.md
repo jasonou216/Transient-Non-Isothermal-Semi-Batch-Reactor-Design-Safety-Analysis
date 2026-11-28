@@ -90,11 +90,28 @@ Every figure and table, with a caption and the report section it belongs to, is 
 │   └── drafts/                 report skeleton and section drafts
 │
 └── docs/
+    ├── model_equations.md      every equation the code solves, with the function that computes it
     ├── design_decisions.md     every decision, its value, the reason, and when to revisit
     ├── project_plan.md         schedule and pipeline diagram
     ├── project_brief/          assignment statement, bench parameters, rubric
     └── references/             course tutorial and computational lab handouts
 ```
+
+## The model in one screen
+
+The code integrates $y(t)=[V,\,N_A,\,N_B,\,N_C,\,T]$ in minutes:
+
+$$\frac{dV}{dt}=q,\qquad \frac{dN_A}{dt}=-rV,\qquad \frac{dN_B}{dt}=q\,C_{Bf}-rV,\qquad \frac{dN_C}{dt}=rV,\qquad rV=k(T)\frac{N_AN_B}{V}$$
+
+$$k(T)=k_{\mathrm{ref}}\exp\left[-\frac{E_a}{R}\left(\frac1T-\frac1{T_{\mathrm{ref}}}\right)\right],\qquad
+\frac{dT}{dt}=\frac{q\rho c_p(T_f-T)+(-\Delta H)rV+60\,UA(T_c-T)}{\rho c_pV}$$
+
+The fit finds $\theta=[\ln k_{\mathrm{ref}},E_a,\Delta H]$ by weighted least squares over every run, variable and
+sample, with $\mathrm{Cov}(\hat\theta)=s^2(J^{\mathsf T}J)^{-1}$. Safety uses
+$\mathrm{MTSR}=T+(-\Delta H)\min(N_A,N_B)/(\rho c_pV)$, the temperature reached if cooling and feed stop now.
+
+Every equation, with the function that computes it, the fitting details, the safety calculations and how
+time is solved: **[docs/model_equations.md](docs/model_equations.md)**.
 
 ## How the pieces fit together
 

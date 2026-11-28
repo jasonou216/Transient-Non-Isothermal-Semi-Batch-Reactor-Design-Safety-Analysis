@@ -55,6 +55,98 @@ def table(doc, df, caption, source, fmt="{:.4g}"):
     para(doc, f"Source: {source}", italic=True, size=8)
 
 
+def eq(doc, latex, note=None):
+    """One display equation, rendered with matplotlib mathtext (python-docx cannot write native
+    Word equations). note: one plain line under it saying what it is."""
+    import io
+
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    plt.rcParams["mathtext.fontset"] = "cm"
+    fig = plt.figure(figsize=(0.01, 0.01))
+    fig.text(0, 0, f"${latex}$", fontsize=13)
+    buf = io.BytesIO()
+    fig.savefig(buf, dpi=220, bbox_inches="tight", pad_inches=0.04, facecolor="white")
+    plt.close(fig)
+    buf.seek(0)
+    from PIL import Image
+    width_in = Image.open(buf).size[0] / 220 * 0.95        # same scale for every equation
+    buf.seek(0)
+    doc.add_picture(buf, width=Inches(min(width_in, 6.5)))
+    doc.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.CENTER
+    if note:
+        para(doc, note, size=9)
+
+
+EQUATIONS = [
+    ("1. State and balances (Part A, src/semi_batch_model.py: _rhs)", [
+        (r"y(t)=[\,V,\ N_A,\ N_B,\ N_C,\ T\,]",
+         "The solver integrates one state vector: volume (L), moles (mol) and temperature (K), in minutes."),
+        (r"\frac{dV}{dt}=q(t),\quad \frac{dN_A}{dt}=-rV,\quad \frac{dN_B}{dt}=q(t)\,C_{Bf}-rV,\quad \frac{dN_C}{dt}=rV",
+         "Volume and mole balances: A charged at t = 0, B fed, nothing leaves. Moles, not concentrations, because V changes."),
+        (r"rV=k(T)\,\frac{N_A N_B}{V},\qquad k(T)=k_{ref}\,\exp\left[-\frac{E_a}{R}\left(\frac{1}{T}-\frac{1}{T_{ref}}\right)\right]",
+         "Elementary second-order rate law with Arrhenius temperature dependence about T_ref."),
+        (r"V(t)=V_0+\int_0^t q(s)\,ds,\qquad q=V_B/t_{feed}\ \ \mathrm{for}\ 0\leq t<t_{feed},\ \ \mathrm{else}\ 0",
+         "Constant feed. The two-stage feed delivers f V_B at q1, then (1 - f) V_B at q2 = q1 / rho_q. "
+         "The interlock sets q = 0 from the moment T reaches T_trip."),
+        (r"\frac{dT}{dt}=\frac{q\,\rho c_p\,(T_f-T)+(-\Delta H)\,rV+60\,UA\,(T_c-T)}{\rho c_p\,V}",
+         "Energy balance: cold feed, reaction heat, jacket. 60 converts UA from J/(s K) to J/(min K); "
+         "rho c_p = 1800 J/(L K). UA = 0 after a cooling failure."),
+    ]),
+    ("2. Derived quantities (semi_batch_model.py: derived)", [
+        (r"X_A=1-\frac{N_A}{N_{A0}},\quad Q_{rxn}=\frac{(-\Delta H)\,rV}{60},\quad Q_{jac}=UA\,(T_c-T),\quad Q_{feed}=\frac{q\,\rho c_p\,(T_f-T)}{60}",
+         "Conversion on a moles basis, and the three heat flows in W (positive heats the reactor)."),
+        (r"\mathrm{MTSR}(t)=T(t)+\frac{(-\Delta H)\,\mathrm{min}(N_A,N_B)}{\rho c_p\,V}",
+         "Temperature reached if cooling and feed stop at t and the limiting reactant in the vessel reacts "
+         "adiabatically: a conditional endpoint, not a trajectory."),
+        (r"S(t)=\frac{Q_{rxn}\,E_a/(R\,T^2)}{UA+q\,\rho c_p/60}",
+         "Semenov-type ratio: slope of heat generation over slope of heat removal. S > 1 is locally unstable."),
+    ]),
+    ("3. Parameter estimation (Part B, src/parameter_estimation.py)", [
+        (r"\theta=[\ln k_{ref},\ E_a,\ \Delta H],\qquad e_{jvi}=\frac{y^{model}_{jvi}(t_i;\theta)-y^{data}_{jvi}(t_i)}{\sigma_v}",
+         "Weighted residual for run j, variable v in {C_A, C_B, C_C, T}, sample i. T_ref = mean measured T rounded to 5 K."),
+        (r"\hat{\theta}=\mathrm{arg\,min}_\theta\ \Phi(\theta),\qquad \Phi=\sum_j\sum_v\sum_i e_{jvi}^2",
+         "least_squares from 8 starting points within bounds. Stage 2 resets each sigma_v to that variable's RMS "
+         "residual over all runs and refits."),
+        (r"\mathrm{Cov}(\hat{\theta})=s^2\,(J^{T}J)^{-1},\qquad s^2=\frac{\Phi(\hat{\theta})}{n-p},\qquad \hat{\theta}_m\pm t_{0.975,\,n-p}\sqrt{\mathrm{Cov}_{mm}}",
+         "Linearised covariance and t-based 95 % intervals. J by central differences; n = 1800 residuals for Fit 2, "
+         "p = 3. s^2 near 1 means a fit to within the noise."),
+        (r"\ln k(T)=\ln k_{ref}-\frac{1000\,E_a}{R}\left(\frac{1}{T}-\frac{1}{T_{ref}}\right),\qquad \mathrm{Var}[\ln k(T)]=g^{T}\,\mathrm{Cov}\,g",
+         "k at any temperature with its delta-method uncertainty, g = [1, -(1000/R)(1/T - 1/T_ref), 0]. "
+         "Puts fits with different T_ref on one basis (Figure 14 uses 315 K)."),
+        (r"z_j=\frac{\ln k_j-\ln k(\bar{T}_j)}{\sqrt{se_j^2+se_{global}^2}}",
+         "Arrhenius check: k fitted to run j alone at its mean temperature, against the global line (Figure 13, Table J)."),
+    ]),
+    ("4. Experimental design, validation and safety (Parts B and C)", [
+        (r"S_{im}=\frac{1}{\sigma_i}\frac{\partial y_i}{\partial\theta_m},\qquad F=S^{T}S,\qquad \mathrm{gain}=\ln\,\mathrm{det}(F_0+S^{T}S)-\ln\,\mathrm{det}\,F_0",
+         "D-optimal planning: the next run maximises the gain, subject to predicted T_max <= 80 C at the fitted E_a "
+         "and both ends of its CI."),
+        (r"\mathrm{RMSE}_v=\sqrt{\frac{1}{N}\sum_i e_{vi}^2},\qquad \mathrm{bias}_v=\frac{1}{N}\sum_i e_{vi}",
+         "Validation errors with parameters frozen; 95 % band from 200 draws of theta ~ N(theta_hat, Cov)."),
+        (r"\mathrm{safe}\ \Leftrightarrow\ T_{max}\leq 85^\circ C\ \ \mathrm{and}\ \ \mathrm{MTSR}_{max}\leq 95^\circ C",
+         "Safety criterion. Normal margin = 85 C - T_max; failure margin = 95 C - MTSR_max (decision D3)."),
+        (r"s(q)=\frac{d\ln T_{max}}{d\ln q},\qquad \mathrm{TMR}=t(\mathrm{arg\,max}_t\ \dot{T})-t_{fail}",
+         "Morbidelli-Varma sensitivity (boundary where s peaks) and time to maximum rate after a cooling failure."),
+    ]),
+]
+
+
+def equations(doc):
+    para(doc, "0. Model and calculation method", bold=True, size=12)
+    para(doc, "What the code computes, step by step. Full derivation and notes: docs/model_equations.md. "
+              "Time is in minutes, heat rates in W.", italic=True, size=9)
+    for head, items in EQUATIONS:
+        para(doc, head, bold=True, size=10)
+        for latex, note in items:
+            eq(doc, latex, note)
+    para(doc, "How time is solved: the time axis is split at every feed switch and at the failure time, so q and UA "
+              "are constant inside each segment; each segment is solved with LSODA at rtol = atol = 1e-9, and the "
+              "interlock is a terminal event that stops the solver exactly at T = T_trip. Output times only set where "
+              "results are recorded: the TA's 150 sample times per run for the fit, 800 for verification, 300 for the "
+              "design grid, 600 to 1200 for figures.", size=9)
+
+
 def figure(doc, n, stem, found):
     path = FIG / f"{stem}.png"
     if not path.exists():
@@ -82,6 +174,8 @@ def main():
     para(doc, "Every number below is read from the repository's results files by src/results_pack.py. "
               "The interpretation and discussion are in the report.", italic=True)
 
+    equations(doc)
+    doc.add_page_break()
     n = 1
     para(doc, "1. Parameter estimation (Parts 5 and 6)", bold=True, size=12)
     h = pd.read_csv(TAB / "part5_fit_history.csv")
@@ -94,7 +188,18 @@ def main():
     corr = pd.read_csv(TAB / "part6_parameter_correlation.csv").rename(columns={"Unnamed: 0": ""})
     table(doc, corr, "Table B. Correlation between the fitted parameters (Fit 2).",
           "results/tables/part6_parameter_correlation.csv", fmt="{:.3f}")
-    for s in ["fig01_fit_runs", "fig02_fit_residuals"]:
+    pk = pd.read_csv(TAB / "part6_per_run_k.csv")
+    pk = pk.assign(T_mean_C=pk.T_mean_K - K,
+                   T_range_C=[f"{a - K:.1f} to {b - K:.1f}" for a, b in zip(pk.T_min_K, pk.T_max_K)],
+                   k_run_ci=[f"{a:.5f} to {b:.5f}" for a, b in zip(pk.k_run_ci95_low, pk.k_run_ci95_high)])
+    table(doc, pk[["run", "T_mean_C", "T_range_C", "k_run", "k_run_ci", "k_global", "ratio_run_to_global", "z"]]
+          .rename(columns={"T_mean_C": "mean T (C)", "T_range_C": "T range (C)", "k_run": "k, this run alone",
+                           "k_run_ci": "95 % CI", "k_global": "k, global fit at mean T",
+                           "ratio_run_to_global": "ratio", "z": "z"}),
+          "Table J. Arrhenius check: k fitted to each run alone (E_a and dH held at the global fit).",
+          "results/tables/part6_per_run_k.csv")
+    for s in ["fig01_fit_runs", "fig02_fit_residuals", "fig13_arrhenius", "fig14_parameter_history",
+              "fig15_kinetics_along_runs"]:
         n = figure(doc, n, s, found)
 
     para(doc, "2. Verification (Part 4)", bold=True, size=12)
