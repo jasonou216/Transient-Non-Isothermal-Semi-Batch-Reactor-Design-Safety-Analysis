@@ -1,0 +1,9 @@
+# Prediction log
+
+One line per prediction, written **before** the result is seen. Wrong predictions are the useful ones.
+The model's own prediction is frozen by code (`python src/model_validation.py --predict <run>`) and
+committed before the data arrive; the git commit time is the proof.
+
+| Date (UTC) | What is about to be computed | Model prediction (frozen file) | My prediction (student, own words) | Outcome | What I learned |
+|---|---|---|---|---|---|
+| 2026-11-30 | Run 4 blind test: T0 = Tc = 65 °C, 0.08 L/min for 12.5 min, 150 min | Peak 76.6 °C at 15.1 min (95 % band 76.5 to 76.7 °C); X_A 0.951; C_C(150 min) 1.267 mol/L. Pass criteria: RMSE/noise ≤ 1.5, abs(bias)/noise ≤ 0.5 per variable; peak error ≤ 1.0 K; run-alone k within 2 % of the frozen Arrhenius line and abs(z) ≤ 2 (`results/tables/part5_R4_blind_prediction.json`) | | | |
