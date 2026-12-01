@@ -1,6 +1,6 @@
 # Project plan
 
-Due **Fri Dec 4, 2026, 12:00 noon**. Late penalty: −25 % within 72 h, −75 % after.
+Due **Fri Dec 4, 2026, 12:00 noon**. Update 1 Dec: Dr Sabharwal says the deadline is soft, December 4 to 7. We still target December 4 and treat December 5 to 7 as contingency only. Late penalty: −25 % within 72 h, −75 % after.
 
 ## Pipeline
 
