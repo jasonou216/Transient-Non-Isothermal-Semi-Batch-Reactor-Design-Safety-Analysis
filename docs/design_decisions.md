@@ -52,16 +52,16 @@ All values live in `src/config.py` unless stated otherwise. To change one, edit 
 | S2 | Normal-operation margin | T_max ≤ 85 °C (15 K) | `MARGIN_NORMAL` | Room for disturbances and control overshoot. | Settled |
 | S3 | Cooling-failure margin | MTSR ≤ 95 °C (5 K) | `MARGIN_FAILURE` | MTSR is already a worst case (all unreacted B reacts adiabatically), so a smaller margin is used. | Settled |
 | S4 | Criticality assessment | Stoessel classes from MTSR, MTT and TD24 | report | Industry-standard thermal risk classification. | Settled |
-| S5 | High-temperature alarm and trip | alarm 75 °C, trip 80 °C; trip action: automatic B-feed isolation | `T_ALARM`, `T_TRIP` | Alarm 9.2 K above the 92 % design's normal peak (65.8 °C) to avoid nuisance alarms, 5 K below the trip (about 12.5 min at 0.40 K/min). Trip keeps the worst cooling-failure peak at 88.5 °C, 6.5 K below 95 °C (`part10_trip_sweep.csv`). Only the feed isolation is credited. | Settled 28 Nov (local) |
+| S5 | High-temperature alarm and trip | alarm 75 °C, trip 80 °C; trip action: automatic B-feed isolation | `T_ALARM`, `T_TRIP` | Alarm 9.2 K above the 92 % design's normal peak (65.8 °C) to avoid nuisance alarms, 5 K below the trip (about 12.5 min at 0.40 K/min). Trip keeps the worst cooling-failure peak at 88.8 °C, 6.2 K below 95 °C (Fit 3) (`part10_trip_sweep.csv`). Only the feed isolation is credited. | Settled 28 Nov (local) |
 
 ## 5a. Margin definitions (ledger decision D3, settled 28 Nov local)
 
-| Name | Definition | 92 % / 240 min design |
+| Name | Definition | 92 % / 240 min design (Fit 3) |
 |---|---|---|
-| Normal margin | 85 °C − normal peak temperature | 85 − 65.8 = 19.2 K |
-| Failure margin (primary safety metric) | 95 °C − MTSR | 95 − 74.7 = 20.3 K |
-| Protection-system margin | 95 °C − worst simulated cooling-failure peak with the 80 °C feed trip | 95 − 88.5 = 6.5 K |
-| 100 °C margin | 100 °C − normal peak | 34.2 K |
+| Normal margin | 85 °C − normal peak temperature | 85 − 65.7 = 19.3 K |
+| Failure margin (primary safety metric) | 95 °C − MTSR | 95 − 74.6 = 20.4 K |
+| Protection-system margin | 95 °C − worst simulated cooling-failure peak with the 80 °C feed trip | 95 − 88.8 = 6.2 K (Fit 3, refined scan) |
+| 100 °C margin | 100 °C − normal peak | 34.3 K |
 
 ## 6. Design objective and selection rule (report Part 10)
 

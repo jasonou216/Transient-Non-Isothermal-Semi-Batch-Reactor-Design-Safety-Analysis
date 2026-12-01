@@ -2,7 +2,7 @@
 
 What the code computes, in equation form, with the function that does each step. The structure
 follows the group's walk-through of the code (28 Nov); every equation below was checked against the
-function named beside it. Numbers quoted are Fit 2 (Runs 1–3) and come from `results/`.
+function named beside it. Numbers quoted are Fit 3 (Runs 1–4) unless marked and come from `results/`.
 
 Units inside the code: L, mol, min, K, J. Heat rates are reported in W.
 
@@ -178,7 +178,7 @@ $$\text{normal margin}=85\,^\circ\mathrm{C}-T_{\max},\qquad \text{failure margin
 The code scans 50 feed times from 1 to 400 min ($q$ from 300 to 0.75 L/min) and takes the largest $q$ that
 passes each criterion. A criterion that passes at every scanned rate is reported as **not reached**,
 never as the scan edge (the $T_{\max}$ criterion: 66.9 °C even with all B in 1 min). The MTSR criterion
-binds at 12.49 L/min.
+binds at 14.0 L/min (Fit 3; the crossing is interpolated between scan points).
 
 **Morbidelli–Varma parametric sensitivity:**
 
@@ -194,7 +194,7 @@ from 0 to 30 min after the feed ends; the worst case is the largest peak. Two ca
 $$\mathrm{TMR}=t\big(\arg\max_t\dot T\big)-t_{\mathrm{fail}}$$
 
 The interlock lowers the peak but cannot remove the B already in the vessel, which is why the tripped
-failure peaks above the trip temperature (88.5 °C for the recommended design).
+failure peaks above the trip temperature (88.8 °C for the recommended design, Fit 3; the failure-time scan is refined around the worst time).
 
 ---
 
