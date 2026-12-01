@@ -230,9 +230,10 @@ def write_index(dataset):
     fitfile = C.DATASETS[dataset]["processed"] / "fitted_parameters.json"
     if fitfile.exists():
         fit = json.loads(fitfile.read_text())
-        L += [f"**Parameters: Fit {len(C.FIT_MILESTONES) if len(fit['runs']) >= max(C.FIT_MILESTONES) else 1} "
-              f"(runs {', '.join(fit['runs'])}).** Design target X_A = {C.TARGET_X} in {C.BATCH_TIME:.0f} min, "
-              f"trip {C.T_TRIP - 273.15:.0f} C (target still under group decision D2).", ""]
+        fit_no = 1 + sum(m < len(fit["runs"]) for m in C.FIT_MILESTONES)
+        L += [f"**Parameters: Fit {fit_no} (runs {', '.join(fit['runs'])}).** Design target X_A = {C.TARGET_X} "
+              f"in {C.BATCH_TIME:.0f} min (D2), alarm {C.T_ALARM - 273.15:.0f} C, feed trip {C.T_TRIP - 273.15:.0f} C "
+              f"(D1), design at the installed jacket (D4).", ""]
         L += [f"Runs used in the fit: {', '.join(fit['runs'])}. "
               f"Weighted residual variance s^2 = {fit['s2']:.3f} (close to 1 means the model fits to within "
               "the noise).", ""]

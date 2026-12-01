@@ -52,7 +52,7 @@ All values live in `src/config.py` unless stated otherwise. To change one, edit 
 | S2 | Normal-operation margin | T_max ≤ 85 °C (15 K) | `MARGIN_NORMAL` | Room for disturbances and control overshoot. | Settled |
 | S3 | Cooling-failure margin | MTSR ≤ 95 °C (5 K) | `MARGIN_FAILURE` | MTSR is already a worst case (all unreacted B reacts adiabatically), so a smaller margin is used. | Settled |
 | S4 | Criticality assessment | Stoessel classes from MTSR, MTT and TD24 | report | Industry-standard thermal risk classification. | Settled |
-| S5 | High-temperature alarm and trip | alarm 75 °C, trip 80 °C; trip action: automatic B-feed isolation | `T_ALARM`, `T_TRIP` | Alarm 9.2 K above the 92 % design's normal peak (65.8 °C) to avoid nuisance alarms, 5 K below the trip (about 12.5 min at 0.40 K/min). Trip keeps the worst cooling-failure peak at 88.8 °C, 6.2 K below 95 °C (Fit 3) (`part10_trip_sweep.csv`). Only the feed isolation is credited. | Settled 28 Nov (local) |
+| S5 | High-temperature alarm and trip | alarm 75 °C, trip 80 °C; trip action: automatic B-feed isolation | `T_ALARM`, `T_TRIP` | Alarm 9.3 K above the 92 % design's normal peak (65.7 °C, Fit 3) to avoid nuisance alarms, 5 K below the trip (about 13 min at the 0.38 K/min worst heating rate in the 80 °C row of `part10_trip_sweep.csv`). Trip keeps the worst cooling-failure peak at 88.8 °C, 6.2 K below 95 °C (Fit 3) (`part10_trip_sweep.csv`). Only the feed isolation is credited. | Settled 28 Nov (local) |
 
 ## 5a. Margin definitions (ledger decision D3, settled 28 Nov local)
 
@@ -68,7 +68,7 @@ All values live in `src/config.py` unless stated otherwise. To change one, edit 
 | # | Decision | Value | Set in | Reason | Status |
 |---|---|---|---|---|---|
 | P1 | Batch time | 240 min | `BATCH_TIME` | 360 min rejected: about a third less throughput for margins similar to 92 % / 240 min. | Settled 27 Nov (local) |
-| P2 | Target conversion of A | 0.92 | `TARGET_X` | Operating robustness at the installed jacket: 9.2 K alarm-to-trip room vs 2.7 K at 95 %, 0 % vs 3.5 % probability below target, conversion spare 0.008 vs 0.0003; cost 2.4 % less product per batch, same throughput (`part10_design_scenarios.csv`, `part10_trip_sweep.csv`, `part10_scenario_robustness.csv`). | Settled 28 Nov (local) |
+| P2 | Target conversion of A | 0.92 | `TARGET_X` | Operating robustness at the installed jacket: 9.3 K room to the 75 °C alarm vs 2.8 K at 95 %; conversion spare 0.008 vs 0.0004; at E_a −10 % the 92 % design still meets target (0.926) and the 95 % design does not (0.946). Probability below target is 0 % for both under Fit 3 (was 0 % vs 3.5 % under Fit 2); cost 2.4 % less product per batch, same throughput (`part10_design_scenarios.csv`, `part10_trip_sweep.csv`, `part10_scenario_robustness.csv`). | Settled 28 Nov (local) |
 | P3 | Selection rule | installed jacket (672 W/K), then the largest safety margin | `config.UA_SELECTION`, `design_optimization.pick()` | Designing at the jacket that would exist avoids a design that only works with deliberately restricted cooling. | Settled 27 Nov (local), replaces "smallest UA" |
 | P4 | Feed policies searched | constant rate; two-stage (fast then slow) | `design_optimization.py` | A staged feed lets B react early while the reactor is cool, limiting accumulation. | Settled |
 | P5 | Robustness tests | E_a ±10 %, UA −20 %, Monte Carlo over the parameter covariance | `design_optimization.py` | Required by the brief; the Monte Carlo uses the actual fitted uncertainty. | Settled |

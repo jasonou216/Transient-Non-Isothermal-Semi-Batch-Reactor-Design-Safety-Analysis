@@ -168,9 +168,10 @@ def main():
     style(doc)
     para(doc, "ENCH 421 Design Project, Group G33: Results Pack", bold=True, size=14)
     para(doc, "Jason Ou (30260612), Bella Kim (30246960)")
-    para(doc, f"Parameters: fit to runs {', '.join(fit['runs'])}. Design settings at the time of generation: "
-              f"target X_A = {C.TARGET_X} in {C.BATCH_TIME:.0f} min, feed trip {C.T_TRIP - K:.0f} C, "
-              f"design at the installed jacket. The conversion target is still under group decision (D2).")
+    fit_no = 1 + sum(m < len(fit["runs"]) for m in C.FIT_MILESTONES)
+    para(doc, f"Parameters: Fit {fit_no}, runs {', '.join(fit['runs'])}. Design settings (group decisions D1, D2, D4): "
+              f"target X_A = {C.TARGET_X} in {C.BATCH_TIME:.0f} min, alarm {C.T_ALARM - K:.0f} C, "
+              f"feed trip {C.T_TRIP - K:.0f} C, design at the installed jacket.")
     para(doc, "Every number below is read from the repository's results files by src/results_pack.py. "
               "The interpretation and discussion are in the report.", italic=True)
 
