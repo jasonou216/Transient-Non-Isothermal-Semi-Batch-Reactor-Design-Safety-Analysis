@@ -1,0 +1,12 @@
+check,value,limit,passed,detail
+CA: RMSE / noise,0.8496862600610183,1.5,True,RMSE 0.01961 mol/L
+CA: |bias| / noise,0.04044721500128776,0.5,True,bias +0.0009337 mol/L
+CB: RMSE / noise,0.3599734345177752,1.5,True,RMSE 0.007319 mol/L
+CB: |bias| / noise,0.11111004895830667,0.5,True,bias +0.002259 mol/L
+CC: RMSE / noise,1.0347462803891883,1.5,True,RMSE 0.03025 mol/L
+CC: |bias| / noise,0.06910811868827686,0.5,True,bias -0.00202 mol/L
+T: RMSE / noise,0.98313947393365,1.5,True,RMSE 0.2912 K
+T: |bias| / noise,0.11608830884882725,0.5,True,bias -0.03439 K
+peak temperature error (K),0.16700673909991792,1.0,True,"measured 76.45 C, predicted 76.62 C"
+k (run alone) / k (frozen line),0.0006720450927755195,0.02,True,ratio 1.0007 at mean T 66.8 C
+Arrhenius |z|,0.09129958734270117,2.0,True,z +0.09
