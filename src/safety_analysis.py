@@ -35,25 +35,50 @@ def run(kin, t_feed, t_end=None, **kw):
     return metrics(simulate(rx, kin, t_end or max(C.BATCH_TIME, t_feed + 120), n=500))
 
 
+def failure_case(rx, kin, t_fail, trip):
+    """One cooling failure at t_fail (UA -> 0); trip = None keeps feeding, else the feed is cut at T >= trip."""
+    df = simulate(rx.with_(t_fail=t_fail, T_trip=trip), kin, t_fail + 600.0, n=1500)
+    after = df[df.t >= t_fail]
+    T_fail = after["T"].iloc[0]
+    i = after.dTdt.idxmax()
+    hit = after.loc[after["T"] >= C.T_LIMIT, "t"]
+    return dict(t_fail=t_fail, T_at_fail=T_fail, MTSR_at_fail=after.MTSR.iloc[0], T_max=after["T"].max(),
+                dT_rise=after["T"].max() - T_fail, TMR_min=after.t[i] - t_fail, dTdt_max=after.dTdt[i],
+                t_to_limit_min=(hit.iloc[0] - t_fail) if len(hit) else np.nan), df
+
+
+def worst_failure(rx, kin, t_lo, t_hi, trip, n=30, n_refine=21):
+    """Worst cooling failure over failure times in [t_lo, t_hi]: a coarse grid, then a fine grid of
+    n_refine points spanning one coarse step either side of the coarse worst. The coarse grid alone
+    can miss the true worst time and understate the peak (found 1 Dec: 88.5 vs 88.9 C)."""
+    rows, best = [], None
+    grid = np.linspace(t_lo, t_hi, n)
+    step = grid[1] - grid[0] if n > 1 else 0.0
+    for t_fail in grid:
+        row, df = failure_case(rx, kin, t_fail, trip)
+        rows.append(row)
+        if best is None or row["T_max"] > best[0]["T_max"]:
+            best = (row, df)
+    t0 = best[0]["t_fail"]
+    for t_fail in np.linspace(max(t_lo, t0 - step), min(t_hi, t0 + step), n_refine):
+        row, df = failure_case(rx, kin, t_fail, trip)
+        rows.append(row)
+        if row["T_max"] > best[0]["T_max"]:
+            best = (row, df)
+    return rows, best
+
+
 def cooling_failure_scan(rx, kin, t_end, n=30):
-    """UA -> 0 at t_fail; case 'no interlock' keeps feeding, case 'interlock' cuts the feed at T_TRIP."""
+    """UA -> 0 at t_fail; case 'no interlock' keeps feeding, case 'interlock' cuts the feed at T_TRIP.
+    Failure times from 0 to 30 min after the feed ends, refined around the worst time of each case."""
     t_feed_end = max(b for _, b, _ in rx.feed)
     rows, worst = [], {}
-    for t_fail in np.linspace(0.0, min(t_feed_end + 30.0, t_end), n):
-        for case, trip in [("no interlock", None), ("high-T interlock", C.T_TRIP)]:
-            df = simulate(rx.with_(t_fail=t_fail, T_trip=trip), kin, t_fail + 600.0, n=1500)
-            after = df[df.t >= t_fail]
-            T_fail = after["T"].iloc[0]
-            i = after.dTdt.idxmax()
-            hit = after.loc[after["T"] >= C.T_LIMIT, "t"]
-            row = dict(case=case, t_fail=t_fail, T_at_fail=T_fail, MTSR_at_fail=after.MTSR.iloc[0],
-                       T_max=after["T"].max(), dT_rise=after["T"].max() - T_fail,
-                       TMR_min=after.t[i] - t_fail, dTdt_max=after.dTdt[i],
-                       t_to_limit_min=(hit.iloc[0] - t_fail) if len(hit) else np.nan)
-            rows.append(row)
-            if case not in worst or row["T_max"] > worst[case][0]["T_max"]:
-                worst[case] = (row, df)
-    return pd.DataFrame(rows), worst
+    for case, trip in [("no interlock", None), ("high-T interlock", C.T_TRIP)]:
+        r, best = worst_failure(rx, kin, 0.0, min(t_feed_end + 30.0, t_end), trip, n=n)
+        rows += [dict(case=case, **x) for x in r]
+        worst[case] = (dict(case=case, **best[0]), best[1])
+    table = pd.DataFrame(rows).sort_values(["case", "t_fail"]).reset_index(drop=True)
+    return table, worst
 
 
 def main(dataset):
@@ -79,7 +104,18 @@ def main(dataset):
                               f"(all B in {scan.t_feed[i]:.0f} min), where {col} = {scan[col][i] - 273.15:.1f} C "
                               f"against the {bound - 273.15:.0f} C limit")
             return None
-        return scan.loc[ok, "q"].max() if ok.any() else np.nan
+        if not ok.any():
+            return np.nan
+        # interpolate the crossing in ln q between the last passing and the first failing scan point,
+        # so the limit is not just the nearest grid point (the scan is 50 points over 1-400 min)
+        srt = scan.sort_values("q").reset_index(drop=True)
+        okq = srt.q.isin(scan.loc[ok, "q"])
+        i = int(np.flatnonzero(okq.to_numpy())[-1])
+        if i + 1 >= len(srt) or col not in ("T_max", "MTSR_max"):
+            return srt.q[i]
+        y0, y1 = srt[col][i] - bound, srt[col][i + 1] - bound
+        x0, x1 = np.log(srt.q[i]), np.log(srt.q[i + 1])
+        return float(np.exp(x0 + (x1 - x0) * (-y0) / (y1 - y0))) if y1 != y0 else srt.q[i]
     lim["(a) T_max criterion"] = limit("(a) T_max criterion", ok_a, "T_max", T_SAFE_NORMAL)
     lim["(b) MTSR criterion"] = limit("(b) MTSR criterion", ok_b, "MTSR_max", T_SAFE_FAIL)
     i_mv = int(scan.MV_sensitivity.idxmax())

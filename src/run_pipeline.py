@@ -84,6 +84,8 @@ FIGURES = {
 
 # What each table holds, by report part.
 TABLES = {
+    "part4_verification_checks_fit1": ("Part 4", "Frozen copy of Table 3 as computed with the Fit 1 (Run 1 only) parameters, "
+                                       "which the report quotes."),
     "part4_verification_checks": ("Part 4", "Table 3: verification checks (conservation, analytic limits, "
                                   "tolerance convergence, MTSR consistency)."),
     "appendixE_worked_examples_fit1": ("Appendix E", "Frozen copy of the hand-calculation numbers made with the Fit 1 "

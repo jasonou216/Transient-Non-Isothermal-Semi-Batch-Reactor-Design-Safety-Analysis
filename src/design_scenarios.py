@@ -12,12 +12,12 @@ trip cuts the B feed?
 """
 import argparse
 
-import numpy as np
 import pandas as pd
 
 import config as C
 import design_optimization as design
 from common import load_fit, sample_kinetics, table_path
+from safety_analysis import worst_failure
 from semi_batch_model import metrics, simulate
 
 SCENARIOS = [(0.95, 240.0), (0.92, 240.0), (0.90, 240.0), (0.95, 300.0), (0.95, 360.0)]
@@ -27,19 +27,15 @@ TRIPS_C = [70, 75, 80, 85, 88, 90]
 
 
 def trip_sweep(kin, d, batch, n_fail=25):
-    """Worst cooling failure (UA -> 0 at every failure time during the feed) for each trip setting."""
+    """Worst cooling failure (UA -> 0, failure times over the feed and 30 min after, refined) per trip setting."""
     rx = design.reactor_for(d)
     m = metrics(simulate(rx, kin, batch, n=600))
     t_feed_end = max(b for _, b, _ in rx.feed)
     rows = []
     for trip_C in TRIPS_C + [None]:            # None = no interlock: the feed continues after the failure
         trip = None if trip_C is None else trip_C + 273.15
-        worst = None
-        for tf in np.linspace(0.0, t_feed_end, n_fail):
-            after = simulate(rx.with_(t_fail=tf, T_trip=trip), kin, tf + 600.0, n=1200)
-            after = after[after.t >= tf]
-            if worst is None or after["T"].max() > worst["T"].max():
-                worst = after
+        _, (wrow, worst) = worst_failure(rx, kin, 0.0, t_feed_end + 30.0, trip, n=n_fail)
+        worst = worst[worst.t >= wrow["t_fail"]]
         rows.append(dict(normal_peak_C=m["T_max"] - 273.15, MTSR_max_C=m["MTSR_max"] - 273.15,
                          trip_C="none" if trip_C is None else trip_C,
                          nuisance_trip=False if trip is None else bool(m["T_max"] >= trip), worst_failure_peak_C=worst["T"].max() - 273.15,
@@ -48,6 +44,7 @@ def trip_sweep(kin, d, batch, n_fail=25):
 
 
 def main(dataset):
+    saved = (C.TARGET_X, C.BATCH_TIME)      # the loop below changes these globals; restored at the end
     kin, theta, cov, _ = load_fit(dataset)
     UA0 = C.ua_scaled(C.FULL["V0"] + design.full_V_B())
     grids, rows, sweep, robust = {}, [], [], []
@@ -87,6 +84,7 @@ def main(dataset):
     sweep = pd.DataFrame(sweep)
     sweep.to_csv(table_path(dataset, "part10_trip_sweep"), index=False)
     print(sweep.round(2).to_string(index=False))
+    C.TARGET_X, C.BATCH_TIME = saved
 
 
 if __name__ == "__main__":

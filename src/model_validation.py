@@ -18,8 +18,8 @@ import numpy as np
 import pandas as pd
 
 import config as C
-from common import (bench_reactor, fig_path, kin_from_theta, load_fit, load_runs, mark_feed,
-                    processed_path, sample_kinetics, save_json, table_path)
+from common import (bench_reactor, fig_path, kin_from_theta, load_fit, load_runs, mark_feed, sample_kinetics,
+                    save_json, table_path)
 from semi_batch_model import simulate
 
 N_MC = 200
