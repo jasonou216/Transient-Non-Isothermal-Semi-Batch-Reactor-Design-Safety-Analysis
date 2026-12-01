@@ -192,7 +192,7 @@ def main(dataset="real"):
     hist = pd.read_csv(table_path(dataset, "part5_fit_history"))
     for i, (name, g) in enumerate(hist.groupby("fit", sort=True)):
         vals = [name, g.runs.iloc[0], g.T_ref_K.iloc[0]]
-        for _, r in g.iterrows():
+        for _, r in g[~g.parameter.str.startswith("k @")].iterrows():   # the 3 fitted parameters only
             vals += [r.estimate, r.ci95_low, r.ci95_high]
         vals += [int(g.n_obs.iloc[0]), g.s2.iloc[0]]
         for j, v in enumerate(vals, 1):
