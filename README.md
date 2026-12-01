@@ -17,29 +17,29 @@ in. The work answers four questions:
 4. **Design (Parts 10–12).** Which feed policy, coolant temperature and jacket UA reach the target
    conversion safely, and how robust is that choice to uncertain parameters?
 
-## Status (Nov 28)
+## Status (Dec 1)
 
 | Stage | State |
 |---|---|
 | Model, solver and verification | Done. All 16 verification checks pass (`results/tables/part4_verification_checks.csv`). |
 | Pipeline self-test on synthetic data | Done. True parameters recovered inside the 95 % confidence intervals. |
-| Bench experiments | **Runs 1–3 received.** The stopping rule now says stop; the group decides whether to use Runs 4–5. |
-| Parameter fit | Fit 2 (Runs 1–3). |
+| Bench experiments | **Runs 1–4 received.** Run 4 was a pre-registered blind test (65 °C) and met all 11 criteria; Run 5 held, not needed. |
+| Parameter fit | Fit 3 (Runs 1–4). |
 | Validation run | Not yet released. |
-| Plant, safety and design results | Computed with Fit 2. Decided: 92 % in 240 min, installed jacket, 80 °C feed trip. Alarm setpoint still open. |
+| Plant, safety and design results | Fit 3. Decided: 92 % in 240 min, installed 672 W/K jacket, 75 °C alarm, 80 °C feed trip. |
 | Report | In progress. |
 
-### Current results (Fit 2, Runs 1–3)
+### Current results (Fit 3, Runs 1–4)
 
 | Quantity | Value | Source |
 |---|---|---|
-| k_ref at 315 K | 0.01964 L/(mol·min), ±0.6 % | `results/tables/part6_fitted_parameters.csv` |
-| E_a | 57.7 kJ/mol, ±0.5 % (Fit 1 was 47 ± 22 kJ/mol) | same |
-| ΔH_rxn | −83.6 kJ/mol, ±0.8 % | same |
-| Fit quality | s² = 1.002, no residual trend in any run | `data/processed/fitted_parameters.json` |
-| Max safe feed rate (MTSR criterion) | 12.5 L/min | `results/tables/part9_safety_summary.json` |
-| Recommended design (X_A ≥ 0.92 in 240 min, 672 W/K jacket) | staged feed over 99 min, coolant 50 °C; X_A 0.928, peak 65.8 °C, MTSR 74.7 °C | `results/tables/part10_design_summary.json` |
-| Other targets and batch times | see the scenario table and the trip-setting sweep | `part10_design_scenarios.csv`, `part10_trip_sweep.csv` |
+| k_ref at 325 K | 0.0388 L/(mol·min), ±0.6 % | `results/tables/part6_fitted_parameters.csv` |
+| E_a | 57.8 kJ/mol, ±0.4 % | same |
+| ΔH_rxn | −83.4 kJ/mol, ±0.6 % | same |
+| Fit quality | s² = 1.001 | `data/processed/fitted_parameters.json` |
+| Run 4 blind test | all 11 pre-set criteria met; measured peak 76.45 °C vs 76.62 °C predicted | `results/tables/part7_R4_blind_score.csv` |
+| Max safe feed rate (MTSR criterion) | 14.0 L/min | `results/tables/part9_safety_summary.json` |
+| Recommended design | staged feed over 99 min, coolant 50 °C, 672 W/K; X_A 0.928, peak 65.7 °C, MTSR 74.6 °C; worst cooling failure 88.8 °C with the 80 °C trip, 103.3 °C without | `results/tables/part10_design_summary.json` |
 
 Every figure and table, with a caption and the report section it belongs to, is listed in
 **[results/README.md](results/README.md)**.

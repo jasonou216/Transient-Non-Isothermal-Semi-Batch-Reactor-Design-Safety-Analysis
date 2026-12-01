@@ -1,40 +1,40 @@
 {
   "max_safe_feed_rate_Lmin": {
     "(a) T_max criterion": null,
-    "(b) MTSR criterion": 12.486374641172487,
+    "(b) MTSR criterion": 14.043382247522512,
     "(c) Morbidelli-Varma peak": 4.154387235458064,
-    "design: (a) AND (b)": 12.486374641172487
+    "design: (a) AND (b)": 14.043382247522512
   },
   "max_safe_feed_min_time_min": {
     "(a) T_max criterion": null,
-    "(b) MTSR criterion": 24.026189235967824,
+    "(b) MTSR criterion": 21.362375153814888,
     "(c) Morbidelli-Varma peak": 72.21281575281989,
-    "design: (a) AND (b)": 24.026189235967824
+    "design: (a) AND (b)": 21.362375153814888
   },
   "not_limiting_in_scan": {
-    "(a) T_max criterion": "not reached: passes at every scanned rate up to 300 L/min (all B in 1 min), where T_max = 66.9 C against the 85 C limit"
+    "(a) T_max criterion": "not reached: passes at every scanned rate up to 300 L/min (all B in 1 min), where T_max = 66.8 C against the 85 C limit"
   },
   "cooling_failure_nominal": {
     "no interlock": {
       "case": "no interlock",
       "t_fail": 5.172413793103448,
-      "T_at_fail": 313.1704301832149,
-      "MTSR_at_fail": 316.8131710267571,
-      "T_max": 369.8987174312964,
-      "dT_rise": 56.72828724808153,
+      "T_at_fail": 313.1698360605953,
+      "MTSR_at_fail": 316.80325226113183,
+      "T_max": 369.74344974471853,
+      "dT_rise": 56.573613684123245,
       "TMR_min": 49.73315543695797,
-      "dTdt_max": 0.6833427739140061,
+      "dTdt_max": 0.6808162533632454,
       "t_to_limit_min": NaN
     },
     "high-T interlock": {
       "case": "high-T interlock",
-      "t_fail": 56.896551724137936,
-      "T_at_fail": 324.0105354753111,
-      "MTSR_at_fail": 337.93057012010837,
-      "T_max": 361.9213643322043,
-      "dT_rise": 37.910828856893204,
-      "TMR_min": 18.91605898184997,
-      "dTdt_max": 0.5921166546385515,
+      "t_fail": 59.48275862068966,
+      "T_at_fail": 324.51642111059243,
+      "MTSR_at_fail": 338.4058779950888,
+      "T_max": 362.38146267060984,
+      "dT_rise": 37.8650415600174,
+      "TMR_min": 18.388120816176304,
+      "dTdt_max": 0.5753578792459446,
       "t_to_limit_min": NaN
     }
   }
