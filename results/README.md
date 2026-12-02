@@ -33,6 +33,7 @@ Recommended design (target X_A = 0.92 in 240 min):
 |---|---|---|
 | [fig01_fit_runs.png](figures/fig01_fit_runs.png) | Part 6 | Fitted model (lines) against the bench measurements (points) for every fitting run. Top: concentrations; bottom: temperature; dotted line: feed stops. |
 | [fig02_fit_residuals.png](figures/fig02_fit_residuals.png) | Part 6 | Residuals (data minus model) against time. Random scatter about zero means the model explains the data to within the measurement noise. |
+| [fig03_validation_V1.png](figures/fig03_validation_V1.png) | Part 7 | Validation run predicted with the submitted Fit 3 parameters and no retuning. Shaded band: 95 % range from the parameter uncertainty. |
 | [fig04_plant_nominal_profiles.png](figures/fig04_plant_nominal_profiles.png) | Part 8 | 1000 L reactor, nominal case, against time: conversion of A, reactor temperature with the MTSR (cooling-loss ceiling), the three heat flows (reaction, jacket, cold feed) and the concentrations. |
 | [fig05_bench_vs_plant.png](figures/fig05_bench_vs_plant.png) | Part 8 | Same recipe at bench and plant scale. The plant runs hotter because jacket area grows as V^(2/3) while heat release grows as V. |
 | [fig06_feed_rate_scan.png](figures/fig06_feed_rate_scan.png) | Part 9 | Left: peak temperature (normal operation) and MTSR (cooling loss) against feed rate, with both safety limits; this sets the maximum safe feed rate. Right: Morbidelli-Varma sensitivity s = d ln T_max / d ln q; a sharp peak marks the runaway boundary. |
@@ -63,6 +64,12 @@ Fitted model (lines) against the bench measurements (points) for every fitting r
 Residuals (data minus model) against time. Random scatter about zero means the model explains the data to within the measurement noise.
 
 **Finding: no trend in any run or variable: |mean residual| <= 0.17 sigma, |lag-1 autocorrelation| <= 0.31.**
+
+### fig03_validation_V1 (Part 7)
+
+![fig03_validation_V1](figures/fig03_validation_V1.png)
+
+Validation run predicted with the submitted Fit 3 parameters and no retuning. Shaded band: 95 % range from the parameter uncertainty.
 
 ### fig04_plant_nominal_profiles (Part 8)
 
@@ -198,6 +205,7 @@ Fitted kinetics inside each bench run: k(T(t)), rate r = k C_A C_B, and the thre
 | [part6_parameter_correlation.csv](tables/part6_parameter_correlation.csv) | Part 6 | Correlation between the fitted parameters. |
 | [part6_per_run_k.csv](tables/part6_per_run_k.csv) | Part 6 | Arrhenius check: k fitted to each run alone against the global fit at that run's mean temperature. |
 | [part7_R4_blind_score.csv](tables/part7_R4_blind_score.csv) |  |  |
+| [part7_validation_errors.csv](tables/part7_validation_errors.csv) | Part 7 | Table 6: validation errors (RMSE, bias, peak error). |
 | [part8_nominal_summary.json](tables/part8_nominal_summary.json) | Part 8 | Nominal full-scale case: conditions and key results. |
 | [part9_cooling_failure_scan.csv](tables/part9_cooling_failure_scan.csv) | Part 9 | Outcome of cooling loss at each failure time. |
 | [part9_feed_rate_scan.csv](tables/part9_feed_rate_scan.csv) | Part 9 | Peak temperature, MTSR and conversion for each feed time. |
@@ -240,6 +248,17 @@ Fitted kinetics inside each bench run: k(T(t)), rate r = k C_A C_B, and the thre
 | tolerance convergence: T          | full scale |  0.0001483 |      0.01   | K        | True     |
 | tolerance convergence: X_A        | full scale |  2.014e-06 |      0.0001 | -        | True     |
 | adiabatic failure T_final = MTSR  | full scale | -1.654e-08 |      0.05   | K        | True     |
+
+### part7_validation_errors
+
+| run   | variable   | units   |      RMSE |       bias |   max_abs_error |   noise_sigma |   RMSE_over_noise |   bias_over_noise |
+|:------|:-----------|:--------|----------:|-----------:|----------------:|--------------:|------------------:|------------------:|
+| V1    | CA         | mol/L   |   0.01364 |  8.003e-05 |         0.09764 |       0.02227 |            0.6123 |          0.003594 |
+| V1    | CB         | mol/L   |   0.02359 | -0.001181  |         0.07229 |       0.01798 |            1.312  |         -0.0657   |
+| V1    | CC         | mol/L   |   0.02715 | -0.0001494 |         0.08326 |       0.02948 |            0.9209 |         -0.005068 |
+| V1    | T          | K       |   0.3065  |  0.02371   |         0.8996  |       0.2949  |            1.039  |          0.0804   |
+| V1    | T_max      | K       | nan       | -0.2514    |       nan       |     nan       |          nan      |        nan        |
+| V1    | t(T_max)   | min     | nan       |  1.775     |       nan       |     nan       |          nan      |        nan        |
 
 ### part11_sensitivity
 

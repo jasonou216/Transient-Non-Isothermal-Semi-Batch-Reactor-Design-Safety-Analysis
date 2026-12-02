@@ -23,6 +23,7 @@ from common import (bench_reactor, fig_path, kin_from_theta, load_fit, load_runs
 from semi_batch_model import simulate
 
 N_MC = 200
+SUBMITTED = "submitted_parameters_fit3.json"  # frozen copy of the parameters sent to the TA
 
 
 def main(dataset):
@@ -30,7 +31,15 @@ def main(dataset):
     if not runs:
         print("No validation data yet (released after parameters are submitted).")
         return None
-    kin, theta, cov, _ = load_fit(dataset)
+    kin, theta, cov, fit = load_fit(dataset)
+    frozen = C.DATASETS[dataset]["processed"] / SUBMITTED
+    if frozen.exists():
+        # The brief requires the SUBMITTED parameters, unchanged; never a later refit.
+        fit = json.loads(frozen.read_text())
+        theta, cov = np.array(fit["theta"]), np.array(fit["cov_theta"])
+        kin = kin_from_theta(theta, fit["T_ref"])
+        print(f"Using the submitted parameters ({SUBMITTED}, runs {', '.join(fit['runs'])}).")
+    sig = fit["noise_sigma"]
     samples = sample_kinetics(theta, cov, kin.T_ref, N_MC)
     rows = []
     for run in runs:
@@ -39,8 +48,10 @@ def main(dataset):
         at = simulate(rx, kin, d["t"].max(), t_eval=d["t"].to_numpy())
         for v, unit in [("CA", "mol/L"), ("CB", "mol/L"), ("CC", "mol/L"), ("T", "K")]:
             e = at[v].to_numpy() - d[v].to_numpy()
-            rows.append(dict(run=run["run_id"], variable=v, units=unit, RMSE=np.sqrt(np.mean(e**2)),
-                             bias=e.mean(), max_abs_error=np.abs(e).max()))
+            rmse = np.sqrt(np.mean(e**2))
+            rows.append(dict(run=run["run_id"], variable=v, units=unit, RMSE=rmse, bias=e.mean(),
+                             max_abs_error=np.abs(e).max(), noise_sigma=sig[v],
+                             RMSE_over_noise=rmse / sig[v], bias_over_noise=e.mean() / sig[v]))
         sim = simulate(rx, kin, d["t"].max())
         i_d, i_m = d["T"].idxmax(), sim["T"].idxmax()
         rows.append(dict(run=run["run_id"], variable="T_max", units="K",
@@ -66,7 +77,7 @@ def main(dataset):
         b.set_ylabel("T (K)")
         a.legend(fontsize=7, ncol=2)
         b.legend(fontsize=7)
-        fig.suptitle(f"Validation run {run['run_id']} - fitted parameters, no retuning")
+        fig.suptitle(f"Validation run {run['run_id']} - submitted parameters (Fit 3), no retuning")
         fig.savefig(fig_path(dataset, f"fig03_validation_{run['run_id']}"))
         plt.close(fig)
     table = pd.DataFrame(rows)

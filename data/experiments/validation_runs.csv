@@ -1,3 +1,4 @@
 # Validation runs (held out from the fit). Same columns as runs.csv; data files go in data/raw/.
 # Add a row when the validation data are released.
 run_id,file,T0_K,feed_flow_Lmin,feed_duration_min,T_coolant_K,t_final_min,T_feed_K,notes
+V1,G33_run_20261202_124705.csv,325,0.10,16,318,180,,TA validation dataset (released 2 Dec after Fit 3 was submitted); conditions as stated in the TA email; T_feed not stated so default 298.15 K; n_points 300

@@ -54,7 +54,7 @@ FIGURES = {
                                 "dH after each refit."),
     "fig15_kinetics_along_runs": ("Part 6", "Fitted kinetics inside each bench run: k(T(t)), rate r = k C_A C_B, and the "
                                   "three heat flows (reaction, jacket, cold feed)."),
-    "fig03_validation_": ("Part 7", "Validation run predicted with the fitted parameters and no retuning. "
+    "fig03_validation_": ("Part 7", "Validation run predicted with the submitted Fit 3 parameters and no retuning. "
                           "Shaded band: 95 % range from the parameter uncertainty."),
     "fig04_plant_nominal_profiles": ("Part 8", "1000 L reactor, nominal case, against time: conversion of A, "
                                      "reactor temperature with the MTSR (cooling-loss ceiling), the three heat "
