@@ -23,9 +23,9 @@ in. The work answers four questions:
 |---|---|
 | Model, solver and verification | Done. All 16 verification checks pass (`results/tables/part4_verification_checks.csv`). |
 | Pipeline self-test on synthetic data | Done. True parameters recovered inside the 95 % confidence intervals. |
-| Bench experiments | **Runs 1–4 received.** Run 4 was a pre-registered blind test (65 °C) and met all 11 criteria; Run 5 held, not needed. |
+| Bench experiments | **Runs 1–4 received.** Run 4 was a pre-registered blind test (65 °C) and met all 11 criteria; Run 5 not used (stopping rule). |
 | Parameter fit | Fit 3 (Runs 1–4). |
-| Validation run | Not yet released. |
+| Validation run | Received 2 Dec (V1). Predicted with the submitted Fit 3 parameters, no retuning: RMSE/noise 0.61 to 1.31, abs(bias)/noise at most 0.08, peak error −0.25 K (`results/tables/part7_validation_errors.csv`). |
 | Plant, safety and design results | Fit 3. Decided: 92 % in 240 min, installed 672 W/K jacket, 75 °C alarm, 80 °C feed trip. |
 | Report | In progress. |
 
