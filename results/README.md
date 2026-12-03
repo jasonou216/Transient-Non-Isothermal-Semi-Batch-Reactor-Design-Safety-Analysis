@@ -210,6 +210,7 @@ Fitted kinetics inside each bench run: k(T(t)), rate r = k C_A C_B, and the thre
 | [part9_cooling_failure_scan.csv](tables/part9_cooling_failure_scan.csv) | Part 9 | Outcome of cooling loss at each failure time. |
 | [part9_feed_rate_scan.csv](tables/part9_feed_rate_scan.csv) | Part 9 | Peak temperature, MTSR and conversion for each feed time. |
 | [part9_safety_summary.json](tables/part9_safety_summary.json) | Part 9 | Safety criterion, maximum safe feed rate, criticality class. |
+| [report_derived_numbers.json](tables/report_derived_numbers.json) | Parts 5-12 | Numbers the report quotes that no other table holds: 50 C feed limit, design UA range and coolant threshold, heat split, time scales, Ea +/-10 % effect on k, Run 2/3 pair choice, validation C_B diagnostics. |
 
 ### part5_fit_history
 

@@ -59,7 +59,7 @@ def main(dataset):
     Tc = TC_DESIGN
     tf = brentq(lambda t: const_feed_metrics(kin, t, Tc)["MTSR_max"] - T_SAFE_FAIL, 5.0, 200.0, xtol=1e-3)
     m_fast = const_feed_metrics(kin, 1.0, Tc)
-    scan_q = [5.5, 7.30, 8.85, 300.0]
+    scan_q = [5.5, 7.30, 300.0]
     scan = {f"{q:g}": {k: v - 273.15 for k, v in const_feed_metrics(kin, full_V_B() / q, Tc).items()
                        if k in ("T_max", "MTSR_max")} for q in scan_q}
     t_feeds = np.geomspace(1, 400, 50)
@@ -132,6 +132,40 @@ def main(dataset):
                     "n": int(s.sum())}
             out["validation_CB_by_phase"] = {"run": run["run_id"], "phases": phases,
                                              "lag1_autocorrelation": float(np.corrcoef(e[:-1], e[1:])[0, 1])}
+
+    # 6. Coolant temperature at which the recommended design just reaches TARGET_X (Tc = T0 swept)
+    tc_x = brentq(lambda tc: evaluate(kin, dict(des, Tc=tc))["XA_end"] - C.TARGET_X, 313.15, 323.15, xtol=1e-3)
+    out["recommended_design_min_coolant_for_target"] = {"Tc_K": tc_x, "Tc_C": tc_x - 273.15,
+                                                        "headroom_below_design_K": TC_DESIGN - tc_x}
+
+    # 7. Ea +/-10 % with k(T_ref) fixed: change in k at the normal and cooling-failure temperatures
+    def dk(T):
+        return {f"Ea {s:+d} %": np.exp(-(s / 100) * kin.Ea / R * (1.0 / T - 1.0 / kin.T_ref)) - 1.0 for s in (-10, 10)}
+    rec = json.loads(table_path(dataset, "part10_design_summary", "json").read_text())
+    T_hot = [rec["worst_cooling_failure"][c]["T_max"] for c in rec["worst_cooling_failure"]]
+    out["Ea_pm10_change_in_k"] = {"T_ref_K": kin.T_ref,
+                                  "at_normal_peak_338.86K": dk(338.86),
+                                  **{f"at_{T:.1f}K_worst_failure": dk(T) for T in T_hot}}
+
+    # 8. Part 5 batch choice after Run 1: SE of Ea for the top-scoring pair vs the pair requested,
+    #    computed with the Fit 1 parameters and noise (frozen copy of the Run-1-only fit)
+    f1 = C.DATASETS[dataset]["processed"] / "fitted_parameters_fit1.json"
+    if f1.exists():
+        from experiment_planning import sensitivities
+        d1 = json.loads(f1.read_text())
+        th1, Tr1, sg1 = np.array(d1["theta"]), d1["T_ref"], d1["noise_sigma"]
+        r1 = [r for r in load_runs(dataset) if r["run_id"] == "R1"][0]
+        S = sensitivities(th1, r1["cond"], Tr1, r1["data"]["t"].to_numpy(), sg1)
+        F0 = 1e-6 * np.eye(3) + S.T @ S
+
+        def info(T0, t_feed):
+            c = dict(T0=T0, q=0.08, t_feed=t_feed, Tc=T0, t_final=150.0)
+            S = sensitivities(th1, c, Tr1, np.linspace(0, 150, 150), sg1)
+            return S.T @ S
+        a, b, c = info(333.15, 12.5), info(333.15, 18.75), info(315.15, 18.75)
+        se = {k: np.sqrt(np.linalg.inv(F)[1, 1]) for k, F in
+              [("after_R1_only", F0), ("top_pair_333K_333K", F0 + a + b), ("requested_pair_333K_315K", F0 + a + c)]}
+        out["part5_pair_choice_SE_Ea_kJmol"] = se
 
     path = table_path(dataset, "report_derived_numbers", "json")
     save_json(out, path)

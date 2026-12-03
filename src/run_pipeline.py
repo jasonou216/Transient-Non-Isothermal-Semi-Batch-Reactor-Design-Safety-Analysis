@@ -108,6 +108,9 @@ TABLES = {
     "part9_feed_rate_scan": ("Part 9", "Peak temperature, MTSR and conversion for each feed time."),
     "part9_cooling_failure_scan": ("Part 9", "Outcome of cooling loss at each failure time."),
     "part9_safety_summary": ("Part 9", "Safety criterion, maximum safe feed rate, criticality class."),
+    "report_derived_numbers": ("Parts 5-12", "Numbers the report quotes that no other table holds: 50 C feed limit, "
+                               "design UA range and coolant threshold, heat split, time scales, Ea +/-10 % effect on k, "
+                               "Run 2/3 pair choice, validation C_B diagnostics."),
     "part10_best_design_per_UA": ("Part 10", "Best design found at each jacket UA."),
     "part10_recommended_cooling_failure": ("Part 10", "Cooling-failure scan for the recommended design."),
     "part10_design_summary": ("Part 10", "Table 7: the recommended design."),

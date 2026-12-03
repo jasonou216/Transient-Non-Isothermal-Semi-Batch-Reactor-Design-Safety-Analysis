@@ -110,8 +110,8 @@ EQUATIONS = [
          "least_squares from 8 starting points within bounds. Stage 2 resets each sigma_v to that variable's RMS "
          "residual over all runs and refits."),
         (r"\mathrm{Cov}(\hat{\theta})=s^2\,(J^{T}J)^{-1},\qquad s^2=\frac{\Phi(\hat{\theta})}{n-p},\qquad \hat{\theta}_m\pm t_{0.975,\,n-p}\sqrt{\mathrm{Cov}_{mm}}",
-         "Linearised covariance and t-based 95 % intervals. J by central differences; n = 1800 residuals for Fit 2, "
-         "p = 3. s^2 near 1 means a fit to within the noise."),
+         "Linearised covariance and t-based 95 % intervals. J by central differences; n = 600 residuals per run "
+         "(150 samples x 4 variables), p = 3. s^2 near 1 means a fit to within the noise."),
         (r"\ln k(T)=\ln k_{ref}-\frac{1000\,E_a}{R}\left(\frac{1}{T}-\frac{1}{T_{ref}}\right),\qquad \mathrm{Var}[\ln k(T)]=g^{T}\,\mathrm{Cov}\,g",
          "k at any temperature with its delta-method uncertainty, g = [1, -(1000/R)(1/T - 1/T_ref), 0]. "
          "Puts fits with different T_ref on one basis (Figure 14 uses 315 K)."),
@@ -187,7 +187,7 @@ def main():
           .rename(columns={"ci": "95 % CI", "rel": "95 % CI (+/- %)", "s2": "s^2"}),
           "Table A. Parameter estimates after each refit.", "results/tables/part5_fit_history.csv")
     corr = pd.read_csv(TAB / "part6_parameter_correlation.csv").rename(columns={"Unnamed: 0": ""})
-    table(doc, corr, "Table B. Correlation between the fitted parameters (Fit 2).",
+    table(doc, corr, f"Table B. Correlation between the fitted parameters (Fit {fit_no}).",
           "results/tables/part6_parameter_correlation.csv", fmt="{:.3f}")
     pk = pd.read_csv(TAB / "part6_per_run_k.csv")
     pk = pk.assign(T_mean_C=pk.T_mean_K - K,
@@ -207,7 +207,7 @@ def main():
     v = pd.read_csv(TAB / "part4_verification_checks.csv")
     v = v.assign(value=v.value.map("{:.1e}".format), tolerance=v.tolerance.map("{:.0e}".format),
                  passed=v.passed.map({True: "pass", False: "FAIL"}))
-    table(doc, v, "Table C. Verification checks (Fit 2 parameters).", "results/tables/part4_verification_checks.csv")
+    table(doc, v, f"Table C. Verification checks (Fit {fit_no} parameters).", "results/tables/part4_verification_checks.csv")
 
     para(doc, "3. Full-scale nominal operation (Part 8)", bold=True, size=12)
     s8 = json.loads((TAB / "part8_nominal_summary.json").read_text())
