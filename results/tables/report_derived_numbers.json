@@ -1,0 +1,122 @@
+{
+  "note": "Derived with the current fit; see each block for the case and criterion.",
+  "recommended_design_heat_split": {
+    "at_T_peak": {
+      "t_min": 42.18,
+      "T_K": 338.8600751606229,
+      "T_C": 65.71007516062292,
+      "Qrxn_kW": 13.525249157928688,
+      "Qjac_kW": -10.560480809037802,
+      "Qfeed_kW": -2.9703380500376633,
+      "jacket_share_of_removal": 0.7804761056242076,
+      "feed_share_of_removal": 0.21952389437579248
+    },
+    "at_Qrxn_peak": {
+      "t_min": 14.879999999999999,
+      "T_K": 329.43829341526333,
+      "T_C": 56.288293415263354,
+      "Qrxn_kW": 24.277021727854553,
+      "Qjac_kW": -4.227058193835803,
+      "Qfeed_kW": -2.282894543559903,
+      "jacket_share_of_removal": 0.6493224089867707,
+      "feed_share_of_removal": 0.35067759101322915
+    }
+  },
+  "max_safe_feed_at_50C": {
+    "case": "constant feed of all B, T0 = Tc = 50 C, installed UA",
+    "MTSR_criterion_q_Lmin": 8.882104405717113,
+    "MTSR_criterion_min_feed_time_min": 33.77577951086682,
+    "MTSR_bound_C": 95.0,
+    "T_max_criterion": "not reached: T_max 81.1 C at 300 L/min against 85 C",
+    "Morbidelli_Varma_peak_q_Lmin": 5.995380769860035,
+    "T_max_and_MTSR_C_at_q_Lmin": {
+      "5.5": {
+        "T_max": 71.43992525749019,
+        "MTSR_max": 87.30284286937285
+      },
+      "7.3": {
+        "T_max": 74.86752650784871,
+        "MTSR_max": 92.00358993158386
+      },
+      "8.85": {
+        "T_max": 76.68213721845427,
+        "MTSR_max": 94.88171545418425
+      },
+      "300": {
+        "T_max": 81.07109332472629,
+        "MTSR_max": 103.86652516504193
+      }
+    }
+  },
+  "recommended_design_UA_range": {
+    "criterion": "safe = T_max <= T_LIMIT - MARGIN_NORMAL and MTSR <= T_LIMIT - MARGIN_FAILURE; target X_A >= 0.92",
+    "UA_installed_W_K": 672.2107119835746,
+    "UA_min_safe_W_K": 134.29609860650748,
+    "UA_max_meeting_target_W_K": 880.8380340744039,
+    "UA_min_as_fraction_of_installed": 0.19978274105484503,
+    "UA_max_as_multiple_of_installed": 1.3103600082111264
+  },
+  "characteristic_times_min": {
+    "cooling_bench_end_volume": 6.0,
+    "cooling_plant_end_volume": 40.16597700493018,
+    "end_volume_L": {
+      "bench": 3.0,
+      "plant": 900.0
+    },
+    "reaction_1_over_k_CA0": {
+      "25.0 C": 88.45450400796351,
+      "40.0 C": 28.970597571072776,
+      "50.0 C": 14.58090191837414,
+      "65.7 C": 5.384656680652347
+    },
+    "basis": "rho cp V_end / UA (rho kg/L, cp J/(kg K), V L, UA W/K); 1/(k C_A0) with C_A0 = 2 mol/L"
+  },
+  "k_ratios": {
+    "k(310 K)/k(300 K)": 2.1107933182375547,
+    "k(60 C)/k(50 C)": 1.9066581571448018,
+    "k(60 C)/k(25 C)": 11.566671427262914
+  },
+  "CB_RMSE_over_noise_per_run": {
+    "R1": {
+      "CB_RMSE_over_noise": 1.4005713895838627
+    },
+    "R2": {
+      "CB_RMSE_over_noise": 0.47664828439422796
+    },
+    "R3": {
+      "CB_RMSE_over_noise": 1.280354826606268
+    },
+    "R4": {
+      "CB_RMSE_over_noise": 0.4022441167717504
+    },
+    "V1": {
+      "CB_RMSE_over_noise": 1.3120142525367324
+    }
+  },
+  "validation_CB_by_phase": {
+    "run": "V1",
+    "phases": {
+      "0-16 min": {
+        "RMSE_over_noise": 1.4867941025442317,
+        "bias_over_noise": -0.26476591154538515,
+        "n": 27
+      },
+      "16-40 min": {
+        "RMSE_over_noise": 1.8010057979796281,
+        "bias_over_noise": 0.013414325510312741,
+        "n": 40
+      },
+      "40-100 min": {
+        "RMSE_over_noise": 1.304199517924876,
+        "bias_over_noise": -0.05580394605660084,
+        "n": 100
+      },
+      "100-end min": {
+        "RMSE_over_noise": 1.0861080238072198,
+        "bias_over_noise": -0.056533574148353305,
+        "n": 133
+      }
+    },
+    "lag1_autocorrelation": -0.10167338198242384
+  }
+}

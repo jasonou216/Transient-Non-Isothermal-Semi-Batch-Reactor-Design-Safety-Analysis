@@ -24,6 +24,7 @@ import numpy as np
 import pandas as pd
 
 import config as C
+import derived_numbers
 import design_optimization
 import experiment_planning
 import model_validation
@@ -40,7 +41,8 @@ STEPS = [("1 Parameter estimation (Part 6)", parameter_estimation.main),
          ("5 Model validation (Part 7)", model_validation.main),
          ("6 Full-scale nominal operation (Part 8)", plant_simulation.main),
          ("7 Safety analysis (Part 9)", safety_analysis.main),
-         ("8 Design recommendation and robustness (Parts 10-11)", design_optimization.main)]
+         ("8 Design recommendation and robustness (Parts 10-11)", design_optimization.main),
+         ("9 Derived report numbers (Parts 6-12)", derived_numbers.main)]
 
 # What each figure shows, in report order. Used for the captions in results/README.md.
 FIGURES = {
