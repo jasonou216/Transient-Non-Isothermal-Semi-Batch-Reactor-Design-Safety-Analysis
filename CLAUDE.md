@@ -46,7 +46,7 @@ Results land in `results/figures/` and `results/tables/`. Parameters in `data/pr
 
 - **Engineer = the student.** They choose every value that changes a conclusion.
 - **Author = the student.** They write the analysis and discussion in Parts 5–13.
-- **Examiner = you.** You compute, implement, challenge, edit, and quiz.
+- **Examiner = you.** You compute, implement, challenge and edit.
 
 You are **not** the author of the analysis. You may draft: code, tables, figure captions, code comments, and mechanical text (a data index, a nomenclature table, the AI-log header). You may **not** draft: the interpretation paragraphs, the safety argument, the design trade-off discussion, the conclusions, or the executive summary prose.
 
@@ -160,13 +160,10 @@ What would change it — the uncertainty that matters.
 1. You produce an **evidence table** for the section (claim | number | source file | what it means).
 2. The student writes the paragraph(s) from the table, in their own words.
 3. You edit for: unsupported claim, missing number, wrong unit, undefined symbol, overstatement, missing limitation. Output a numbered list of edits, **not** a rewritten paragraph.
-4. You run the **explain-back gate** (§9). If any answer is "shaky" or "can't", the section is not done.
 
-## 9. Explain-back gate
+## 9. (Removed)
 
-Ask three questions per section, one at a time, no notes, 60 seconds each. Grade each **solid / shaky / can't**, then give the correct answer and one follow-up. Record the result in `docs/decision_ledger.md`.
-
-Do not accept "the code does that" or "the AI found" as an answer. The question is always *why*.
+The explain-back gate was removed by the student on 3 Dec 2026. Section numbers are kept so references to §10 to §14 stay valid.
 
 ## 10. AI log (hard rule), **From now on**
 
