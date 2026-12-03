@@ -54,13 +54,13 @@ All values live in `src/config.py` unless stated otherwise. To change one, edit 
 | S4 | Criticality assessment | Stoessel classes from MTSR, MTT and TD24 | report | Industry-standard thermal risk classification. | Settled |
 | S5 | High-temperature alarm and trip | alarm 75 °C, trip 80 °C; trip action: automatic B-feed isolation | `T_ALARM`, `T_TRIP` | Alarm 9.3 K above the 92 % design's normal peak (65.7 °C, Fit 3) to avoid nuisance alarms, 5 K below the trip (about 13 min at the 0.38 K/min worst heating rate in the 80 °C row of `part10_trip_sweep.csv`). Trip keeps the worst cooling-failure peak at 88.8 °C, 6.2 K below 95 °C (Fit 3) (`part10_trip_sweep.csv`). Only the feed isolation is credited. | Settled 28 Nov (local) |
 
-## 5a. Margin definitions (ledger decision D3, settled 28 Nov local)
+## 5a. Margin definitions (ledger decision D3, settled 28 Nov local; names final 3 Dec, option (a): report both)
 
 | Name | Definition | 92 % / 240 min design (Fit 3) |
 |---|---|---|
 | Normal margin | 85 °C − normal peak temperature | 85 − 65.7 = 19.3 K |
-| Failure margin (primary safety metric) | 95 °C − MTSR | 95 − 74.6 = 20.4 K |
-| Protection-system margin | 95 °C − worst simulated cooling-failure peak with the 80 °C feed trip | 95 − 88.8 = 6.2 K (Fit 3, refined scan) |
+| MTSR margin (feed isolated at the moment of failure) | 95 °C − MTSR | 95 − 74.6 = 20.4 K |
+| Failure margin (realized, with the implemented 80 °C trip) | 95 °C − worst simulated cooling-failure peak with the 80 °C feed trip | 95 − 88.8 = 6.2 K (Fit 3, refined scan) |
 | 100 °C margin | 100 °C − normal peak | 34.3 K |
 
 ## 6. Design objective and selection rule (report Part 10)
