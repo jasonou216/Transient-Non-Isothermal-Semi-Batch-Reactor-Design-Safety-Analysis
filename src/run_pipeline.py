@@ -56,6 +56,10 @@ FIGURES = {
                                 "dH after each refit."),
     "fig15_kinetics_along_runs": ("Part 6", "Fitted kinetics inside each bench run: k(T(t)), rate r = k C_A C_B, and the "
                                   "three heat flows (reaction, jacket, cold feed)."),
+    "fig16_R4_blind_test": ("Part 5, 7", "Run 4 blind test: the frozen Fit 2 prediction (made before the request) "
+                            "against the measured Run 4 data, with the pre-set pass criteria."),
+    "fig16_R4_prediction": ("Part 5", "Run 4 prediction as frozen before the request (Fit 2 parameters), with its "
+                            "95 % band and the Fit 2 Arrhenius line (scripts/r4_prediction_view.py)."),
     "fig03_validation_": ("Part 7", "Validation run predicted with the submitted Fit 3 parameters and no retuning. "
                           "Shaded band: 95 % range from the parameter uncertainty."),
     "fig04_plant_nominal_profiles": ("Part 8", "1000 L reactor, nominal case, against time: conversion of A, "

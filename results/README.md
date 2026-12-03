@@ -46,8 +46,8 @@ Recommended design (target X_A = 0.92 in 240 min):
 | [fig13_arrhenius.png](figures/fig13_arrhenius.png) | Part 6 | Arrhenius check: ln k against 1000/T. Lines: each refit's k(T) with its 95 % band; points: k fitted to each run alone (E_a and dH held at the final fit) at the run's mean T. |
 | [fig14_parameter_history.png](figures/fig14_parameter_history.png) | Part 5, 6 | Estimates and 95 % confidence intervals of k (at a common 315 K), E_a and dH after each refit. |
 | [fig15_kinetics_along_runs.png](figures/fig15_kinetics_along_runs.png) | Part 6 | Fitted kinetics inside each bench run: k(T(t)), rate r = k C_A C_B, and the three heat flows (reaction, jacket, cold feed). |
-| [fig16_R4_blind_test.png](figures/fig16_R4_blind_test.png) |  |  |
-| [fig16_R4_prediction.png](figures/fig16_R4_prediction.png) |  |  |
+| [fig16_R4_blind_test.png](figures/fig16_R4_blind_test.png) | Part 5, 7 | Run 4 blind test: the frozen Fit 2 prediction (made before the request) against the measured Run 4 data, with the pre-set pass criteria. |
+| [fig16_R4_prediction.png](figures/fig16_R4_prediction.png) | Part 5 | Run 4 prediction as frozen before the request (Fit 2 parameters), with its 95 % band and the Fit 2 Arrhenius line (scripts/r4_prediction_view.py). |
 
 ### fig01_fit_runs (Part 6)
 
@@ -161,17 +161,17 @@ Estimates and 95 % confidence intervals of k (at a common 315 K), E_a and dH aft
 
 Fitted kinetics inside each bench run: k(T(t)), rate r = k C_A C_B, and the three heat flows (reaction, jacket, cold feed).
 
-### fig16_R4_blind_test ()
+### fig16_R4_blind_test (Part 5, 7)
 
 ![fig16_R4_blind_test](figures/fig16_R4_blind_test.png)
 
+Run 4 blind test: the frozen Fit 2 prediction (made before the request) against the measured Run 4 data, with the pre-set pass criteria.
 
-
-### fig16_R4_prediction ()
+### fig16_R4_prediction (Part 5)
 
 ![fig16_R4_prediction](figures/fig16_R4_prediction.png)
 
-
+Run 4 prediction as frozen before the request (Fit 2 parameters), with its 95 % band and the Fit 2 Arrhenius line (scripts/r4_prediction_view.py).
 
 ## Tables
 
