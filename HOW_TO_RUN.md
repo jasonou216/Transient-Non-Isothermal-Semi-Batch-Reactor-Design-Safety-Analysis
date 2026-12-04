@@ -50,7 +50,7 @@ pip install -r requirements-dev.txt
 python src/run_pipeline.py
 ```
 
-This takes about 2 minutes. It runs the eight steps in Section 5 in order and finishes by writing
+This takes about 2 minutes. It runs the nine steps in Section 5 in order and finishes by writing
 **`results/README.md`**: an index of every figure and table, each with its caption and the report
 part it belongs to. Open that file first.
 
@@ -122,7 +122,7 @@ adiabatic energy identity (with no cooling, every joule released must appear as 
 the isothermal analytic solution 1/C_A = 1/C_A0 + kt after the feed stops; that tightening the
 solver tolerance changes nothing; and that the MTSR formula matches a simulated cooling failure.
 
-**Writes.** `part4_verification_checks.csv'. The report's Table 3 quotes the frozen Fit 1 copy, `part4_verification_checks_fit1.csv'. All rows should pass.
+**Writes.** `part4_verification_checks.csv`. The report's Table 3 quotes the frozen Fit 1 copy, `part4_verification_checks_fit1.csv`. All rows should pass.
 
 ### Step 3: verification worked examples (Appendix E)
 
@@ -130,7 +130,7 @@ solver tolerance changes nothing; and that the MTSR formula matches a simulated 
 python src/verification_examples.py
 ```
 
-**Writes.** `appendixE_worked_examples.json`. Appendix E quotes the frozen Fit 1 copy, 'appendixE_worked_examples_fit1.json'.
+**Writes.** `appendixE_worked_examples.json`. Appendix E quotes the frozen Fit 1 copy, `appendixE_worked_examples_fit1.json`.
 
 ### Step 4: experiment planning (Part 5)
 
@@ -222,6 +222,7 @@ batch times (240, 300, 360 min), to show the trade-off between conversion and sa
 Writes `part10_design_scenarios.csv`.
 
 ### Step 10 (optional): results workbook
+
 ```bash
 python src/results_workbook.py
 ```
@@ -292,7 +293,7 @@ This proves the regression and uncertainty code work. **None of these numbers be
 | Command | Time |
 |---|---|
 | `pytest` | under 5 s |
-| `run_pipeline.py` (real, 4 runs + validation) | about X min |
+| `run_pipeline.py` (real, 4 runs + validation) | about 2 min |
 | `run_pipeline.py --dataset synthetic` (5 runs) | about 3 min |
 | `design_scenarios.py` | about 4 min |
 
