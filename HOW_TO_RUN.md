@@ -122,7 +122,7 @@ adiabatic energy identity (with no cooling, every joule released must appear as 
 the isothermal analytic solution 1/C_A = 1/C_A0 + kt after the feed stops; that tightening the
 solver tolerance changes nothing; and that the MTSR formula matches a simulated cooling failure.
 
-**Writes.** `part4_verification_checks.csv` (Table 3 of the report). All 16 rows should pass.
+**Writes.** `part4_verification_checks_fit1.csv` (Table 3 of the report). All rows should pass.
 
 ### Step 3: verification worked examples (Appendix E)
 
@@ -204,12 +204,11 @@ python src/design_optimization.py
 ```
 
 **What it does.** It searches feed policy (constant or staged), feed time, coolant temperature and
-jacket UA. Among designs that are safe and reach the target conversion, it picks the smallest UA,
-then the largest safety margin. It then tests the choice against E_a ±10 % and UA −20 %, and runs a
+jacket UA. It fixes UA at the installed jacket (672 W/K) and, among designs that are safe and reach the target conversion, picks the one with the largest safety margin. It then tests the choice against E_a ±10 % and UA −20 %, and runs a
 Monte Carlo over the fitted-parameter uncertainty. A "grid edge" warning means the optimum sits at
 the boundary of the search, so the true optimum may lie outside it.
 
-**Writes.** `fig10` to `fig12`, `part10_design_summary.json` (Table 7),
+**Writes.** `fig10` to `fig12`, `part10_design_summary.json` (Table 9),
 `part10_best_design_per_UA.csv`, `part10_recommended_cooling_failure.csv`,
 `part11_sensitivity.csv`, and `data/processed/design_grid.csv` and `monte_carlo_samples.csv`.
 
@@ -223,8 +222,7 @@ About 4 minutes. It repeats the design search for other conversion targets (0.90
 batch times (240, 300, 360 min), to show the trade-off between conversion and safety margin.
 Writes `part10_design_scenarios.csv`.
 
-### Step 10 (optional): results workbook (Appendix C)
-
+### Step 10 (optional): results workbook
 ```bash
 python src/results_workbook.py
 ```
@@ -295,7 +293,7 @@ This proves the regression and uncertainty code work. **None of these numbers be
 | Command | Time |
 |---|---|
 | `pytest` | under 5 s |
-| `run_pipeline.py` (real, 1 run) | about 2 min |
+| `run_pipeline.py` (real, 4 runs + validation) | about X min |
 | `run_pipeline.py --dataset synthetic` (5 runs) | about 3 min |
 | `design_scenarios.py` | about 4 min |
 
