@@ -122,7 +122,7 @@ adiabatic energy identity (with no cooling, every joule released must appear as 
 the isothermal analytic solution 1/C_A = 1/C_A0 + kt after the feed stops; that tightening the
 solver tolerance changes nothing; and that the MTSR formula matches a simulated cooling failure.
 
-**Writes.** `part4_verification_checks_fit1.csv` (Table 3 of the report). All rows should pass.
+**Writes.** `part4_verification_checks.csv'. The report's Table 3 quotes the frozen Fit 1 copy, `part4_verification_checks_fit1.csv'. All rows should pass.
 
 ### Step 3: verification worked examples (Appendix E)
 
@@ -130,8 +130,7 @@ solver tolerance changes nothing; and that the MTSR formula matches a simulated 
 python src/verification_examples.py
 ```
 
-**Writes.** `appendixE_worked_examples.json`: the numbers used in the hand calculations, so the
-appendix can be checked line by line against the code.
+**Writes.** `appendixE_worked_examples.json`. Appendix E quotes the frozen Fit 1 copy, 'appendixE_worked_examples_fit1.json'.
 
 ### Step 4: experiment planning (Part 5)
 
