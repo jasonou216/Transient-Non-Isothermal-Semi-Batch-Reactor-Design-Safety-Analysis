@@ -16,8 +16,16 @@ import pandas as pd
 from scipy.optimize import brentq
 
 import config as C
-from common import (bench_reactor, full_reactor, full_V_B, kin_from_theta, load_fit, load_runs, save_json,
-                    table_path)
+from common import (
+    bench_reactor,
+    full_reactor,
+    full_V_B,
+    kin_from_theta,
+    load_fit,
+    load_runs,
+    save_json,
+    table_path,
+)
 from design_optimization import evaluate, reactor_for
 from safety_analysis import T_SAFE_FAIL, T_SAFE_NORMAL
 from semi_batch_model import constant_feed, metrics, simulate
@@ -38,16 +46,24 @@ def const_feed_metrics(kin, t_feed, Tc):
 
 def heat_split(df, i):
     r = df.loc[i]
-    return dict(t_min=r.t, T_K=r["T"], T_C=r["T"] - 273.15, Qrxn_kW=r.Qrxn_W / 1e3, Qjac_kW=r.Qjac_W / 1e3,
-                Qfeed_kW=r.Qfeed_W / 1e3,
-                jacket_share_of_removal=r.Qjac_W / (r.Qjac_W + r.Qfeed_W),
-                feed_share_of_removal=r.Qfeed_W / (r.Qjac_W + r.Qfeed_W))
+    return dict(
+        t_min=r.t,
+        T_K=r["T"],
+        T_C=r["T"] - 273.15,
+        Qrxn_kW=r.Qrxn_W / 1e3,
+        Qjac_kW=r.Qjac_W / 1e3,
+        Qfeed_kW=r.Qfeed_W / 1e3,
+        jacket_share_of_removal=r.Qjac_W / (r.Qjac_W + r.Qfeed_W),
+        feed_share_of_removal=r.Qfeed_W / (r.Qjac_W + r.Qfeed_W),
+    )
 
 
 def main(dataset):
     kin, theta, cov, fit = load_fit(dataset)
     out = {"note": "Derived with the current fit; see each block for the case and criterion."}
-    des = json.loads(table_path(dataset, "part10_design_summary", "json").read_text())["recommended"]
+    des = json.loads(table_path(dataset, "part10_design_summary", "json").read_text())[
+        "recommended"
+    ]
     UA0 = des["UA_W_K"] / des["UA_factor"]
 
     # 1. Recommended design: heat balance at the temperature peak and at the peak heat release
@@ -57,7 +73,9 @@ def main(dataset):
 
     # 2. Constant feed at the 50 C design coolant (T0 = Tc = 50 C, installed UA): max safe feed
     Tc = TC_DESIGN
-    tf = brentq(lambda t: const_feed_metrics(kin, t, Tc)["MTSR_max"] - T_SAFE_FAIL, 5.0, 200.0, xtol=1e-3)
+    tf = brentq(
+        lambda t: const_feed_metrics(kin, t, Tc)["MTSR_max"] - T_SAFE_FAIL, 5.0, 200.0, xtol=1e-3
+    )
     m_fast = const_feed_metrics(kin, 1.0, Tc)
     scan_q = [5.5, 7.30, 300.0]
     scan = {f"{q:g}": {k: v - 273.15 for k, v in const_feed_metrics(kin, full_V_B() / q, Tc).items()
@@ -68,10 +86,13 @@ def main(dataset):
     i_mv = int(sc.MV.idxmax())
     out["max_safe_feed_at_50C"] = {
         "case": "constant feed of all B, T0 = Tc = 50 C, installed UA",
-        "MTSR_criterion_q_Lmin": full_V_B() / tf, "MTSR_criterion_min_feed_time_min": tf,
+        "MTSR_criterion_q_Lmin": full_V_B() / tf,
+        "MTSR_criterion_min_feed_time_min": tf,
         "MTSR_bound_C": T_SAFE_FAIL - 273.15,
-        "T_max_criterion": (f"not reached: T_max {m_fast['T_max'] - 273.15:.1f} C at {full_V_B():.0f} L/min "
-                            f"against {T_SAFE_NORMAL - 273.15:.0f} C"),
+        "T_max_criterion": (
+            f"not reached: T_max {m_fast['T_max'] - 273.15:.1f} C at {full_V_B():.0f} L/min "
+            f"against {T_SAFE_NORMAL - 273.15:.0f} C"
+        ),
         "Morbidelli_Varma_peak_q_Lmin": sc.q[i_mv] if 0 < i_mv < len(sc) - 1 else None,
         "T_max_and_MTSR_C_at_q_Lmin": scan,
     }
@@ -82,10 +103,14 @@ def main(dataset):
     f_safe = brentq(lambda f: ev(f)["margin_K"], 0.1, 0.25, xtol=1e-4)
     f_x = brentq(lambda f: ev(f)["XA_end"] - C.TARGET_X, 1.0, 1.5, xtol=1e-4)
     out["recommended_design_UA_range"] = {
-        "criterion": "safe = T_max <= T_LIMIT - MARGIN_NORMAL and MTSR <= T_LIMIT - MARGIN_FAILURE; target X_A >= "
-                     f"{C.TARGET_X}",
-        "UA_installed_W_K": UA0, "UA_min_safe_W_K": f_safe * UA0, "UA_max_meeting_target_W_K": f_x * UA0,
-        "UA_min_as_fraction_of_installed": f_safe, "UA_max_as_multiple_of_installed": f_x,
+        "criterion": "safe = T_max <= T_LIMIT - MARGIN_NORMAL and "
+        "MTSR <= T_LIMIT - MARGIN_FAILURE; target X_A >= "
+        f"{C.TARGET_X}",
+        "UA_installed_W_K": UA0,
+        "UA_min_safe_W_K": f_safe * UA0,
+        "UA_max_meeting_target_W_K": f_x * UA0,
+        "UA_min_as_fraction_of_installed": f_safe,
+        "UA_max_as_multiple_of_installed": f_x,
     }
 
     # 4. Characteristic times and rate-constant ratios
@@ -96,15 +121,19 @@ def main(dataset):
         "cooling_bench_end_volume": b["rho"] * b["cp"] * V_end_bench / b["UA"] / 60.0,
         "cooling_plant_end_volume": f["rho"] * f["cp"] * V_end / des["UA_W_K"] / 60.0,
         "end_volume_L": {"bench": V_end_bench, "plant": V_end},
-        "reaction_1_over_k_CA0": {f"{T - 273.15:.1f} C": 1.0 / (k_of(kin, T) * f["CA0"])
-                                  for T in (298.15, 313.15, 323.15, 338.85)},
-        "basis": "rho cp V_end / UA (rho kg/L, cp J/(kg K), V L, UA W/K); 1/(k C_A0) with C_A0 = 2 mol/L",
+        "reaction_1_over_k_CA0": {
+            f"{T - 273.15:.1f} C": 1.0 / (k_of(kin, T) * f["CA0"])
+            for T in (298.15, 313.15, 323.15, 338.85)
+        },
+        "basis": "rho cp V_end / UA (rho kg/L, cp J/(kg K), V L, UA W/K); "
+        "1/(k C_A0) with C_A0 = 2 mol/L",
     }
     out["k_ratios"] = {"k(310 K)/k(300 K)": k_of(kin, 310) / k_of(kin, 300),
                        "k(60 C)/k(50 C)": k_of(kin, 333.15) / k_of(kin, 323.15),
                        "k(60 C)/k(25 C)": k_of(kin, 333.15) / k_of(kin, 298.15)}
 
-    # 5. Validation run: C_B error by phase, and C_B RMSE/noise in each fitting run (submitted parameters)
+    # 5. Validation run: C_B error by phase, and C_B RMSE/noise in each fitting run
+    #    (submitted parameters)
     sub = C.DATASETS[dataset]["processed"] / SUBMITTED
     if sub.exists():
         fs = json.loads(sub.read_text())
@@ -113,7 +142,9 @@ def main(dataset):
         for runs in (load_runs(dataset), load_runs(dataset, validation=True)):
             for run in runs:
                 d = run["data"]
-                at = simulate(bench_reactor(run["cond"]), k_sub, d["t"].max(), t_eval=d["t"].to_numpy())
+                at = simulate(
+                    bench_reactor(run["cond"]), k_sub, d["t"].max(), t_eval=d["t"].to_numpy()
+                )
                 e = at.CB.to_numpy() - d.CB.to_numpy()
                 per_run[run["run_id"]] = {"CB_RMSE_over_noise": np.sqrt(np.mean(e**2)) / sig}
         out["CB_RMSE_over_noise_per_run"] = per_run
@@ -128,19 +159,29 @@ def main(dataset):
             for lo, hi in [(0, 16), (16, 40), (40, 100), (100, 1e9)]:
                 s = (t >= lo) & (t < hi) if hi < 1e9 else (t >= lo)
                 phases[f"{lo}-{'end' if hi >= 1e9 else hi} min"] = {
-                    "RMSE_over_noise": np.sqrt(np.mean(e[s]**2)) / sig, "bias_over_noise": e[s].mean() / sig,
-                    "n": int(s.sum())}
-            out["validation_CB_by_phase"] = {"run": run["run_id"], "phases": phases,
-                                             "lag1_autocorrelation": float(np.corrcoef(e[:-1], e[1:])[0, 1])}
+                    "RMSE_over_noise": np.sqrt(np.mean(e[s] ** 2)) / sig,
+                    "bias_over_noise": e[s].mean() / sig,
+                    "n": int(s.sum()),
+                }
+            out["validation_CB_by_phase"] = {
+                "run": run["run_id"],
+                "phases": phases,
+                "lag1_autocorrelation": float(np.corrcoef(e[:-1], e[1:])[0, 1]),
+            }
 
     # 6. Coolant temperature at which the recommended design just reaches TARGET_X (Tc = T0 swept)
-    tc_x = brentq(lambda tc: evaluate(kin, dict(des, Tc=tc))["XA_end"] - C.TARGET_X, 313.15, 323.15, xtol=1e-3)
+    tc_x = brentq(
+        lambda tc: evaluate(kin, dict(des, Tc=tc))["XA_end"] - C.TARGET_X, 313.15, 323.15, xtol=1e-3
+    )
     out["recommended_design_min_coolant_for_target"] = {"Tc_K": tc_x, "Tc_C": tc_x - 273.15,
                                                         "headroom_below_design_K": TC_DESIGN - tc_x}
 
     # 7. Ea +/-10 % with k(T_ref) fixed: change in k at the normal and cooling-failure temperatures
     def dk(T):
-        return {f"Ea {s:+d} %": np.exp(-(s / 100) * kin.Ea / R * (1.0 / T - 1.0 / kin.T_ref)) - 1.0 for s in (-10, 10)}
+        return {
+            f"Ea {s:+d} %": np.exp(-(s / 100) * kin.Ea / R * (1.0 / T - 1.0 / kin.T_ref)) - 1.0
+            for s in (-10, 10)
+        }
     rec = json.loads(table_path(dataset, "part10_design_summary", "json").read_text())
     T_hot = [rec["worst_cooling_failure"][c]["T_max"] for c in rec["worst_cooling_failure"]]
     out["Ea_pm10_change_in_k"] = {"T_ref_K": kin.T_ref,
@@ -163,8 +204,14 @@ def main(dataset):
             S = sensitivities(th1, c, Tr1, np.linspace(0, 150, 150), sg1)
             return S.T @ S
         a, b, c = info(333.15, 12.5), info(333.15, 18.75), info(315.15, 18.75)
-        se = {k: np.sqrt(np.linalg.inv(F)[1, 1]) for k, F in
-              [("after_R1_only", F0), ("top_pair_333K_333K", F0 + a + b), ("requested_pair_333K_315K", F0 + a + c)]}
+        se = {
+            k: np.sqrt(np.linalg.inv(F)[1, 1])
+            for k, F in [
+                ("after_R1_only", F0),
+                ("top_pair_333K_333K", F0 + a + b),
+                ("requested_pair_333K_315K", F0 + a + c),
+            ]
+        }
         out["part5_pair_choice_SE_Ea_kJmol"] = se
 
     path = table_path(dataset, "report_derived_numbers", "json")

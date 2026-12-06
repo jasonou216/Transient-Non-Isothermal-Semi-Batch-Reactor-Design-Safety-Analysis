@@ -28,7 +28,7 @@ from common import bench_reactor, kin_from_theta, load_runs, processed_path, tab
 from semi_batch_model import simulate
 
 MARGIN = C.T_LIMIT - C.PLAN_T_MAX                   # K below T_LIMIT for a planned run (config)
-T_FINAL_MIN = 150.0                                 # min run length (TA: no limit on t_final / n_points)
+T_FINAL_MIN = 150.0  # min run length (TA: no limit on t_final / n_points)
 GRID = dict(T0=[293.15, 303.15, 313.15, 323.15, 333.15],
             q=[0.02, 0.04, 0.08],
             eq_B=[1.0, 1.5],                        # mol B fed / mol A charged
@@ -44,7 +44,9 @@ def sensitivities(theta, cond, T_ref, t, sig, rel=1e-3):
             th = theta.copy()
             th[i] += s * h
             sim = simulate(bench_reactor(cond), kin_from_theta(th, T_ref), t[-1], t_eval=t)
-            out.append(np.concatenate([sim[v].to_numpy() / sig[v] for v in ["CA", "CB", "CC", "T"]]))
+            out.append(
+                np.concatenate([sim[v].to_numpy() / sig[v] for v in ["CA", "CB", "CC", "T"]])
+            )
         cols.append((out[0] - out[1]) / (2 * h))
     return np.column_stack(cols)
 
@@ -75,10 +77,14 @@ def main(dataset, n_points=150, batch=2):
     NA0 = C.BENCH["CA0"] * C.BENCH["V0"]
     for T0, q, eq, dTc in itertools.product(*GRID.values()):
         t_feed = eq * NA0 / C.BENCH["CBf"] / q
-        cond = dict(T0=T0, q=q, t_feed=t_feed, Tc=T0 + dTc, t_final=max(T_FINAL_MIN, round(t_feed + 60, -1)))
+        cond = dict(
+            T0=T0, q=q, t_feed=t_feed, Tc=T0 + dTc, t_final=max(T_FINAL_MIN, round(t_feed + 60, -1))
+        )
         t = np.linspace(0, cond["t_final"], n_points)
         sim = simulate(bench_reactor(cond), kin, cond["t_final"])
-        T_worst = max(simulate(bench_reactor(cond), k, cond["t_final"])["T"].max() for k in kin_band)
+        T_worst = max(
+            simulate(bench_reactor(cond), k, cond["t_final"])["T"].max() for k in kin_band
+        )
         if T_worst > C.T_LIMIT - MARGIN:
             continue
         S = sensitivities(theta, cond, T_ref, t, sig)
@@ -99,7 +105,10 @@ def main(dataset, n_points=150, batch=2):
     if batch > 1:                                  # greedy joint selection
         F, chosen = F0.copy(), []
         for _ in range(batch):
-            gains = [np.linalg.slogdet(F + I)[1] if i not in chosen else -np.inf for i, I in enumerate(infos)]
+            gains = [
+                np.linalg.slogdet(F + I)[1] if i not in chosen else -np.inf
+                for i, I in enumerate(infos)
+            ]
             i = int(np.argmax(gains))
             chosen.append(i)
             F = F + infos[i]
@@ -129,11 +138,16 @@ def stopping_rule(dataset, se_now, se_after):
     precise = bool((rel <= C.STOP_REL_CI).all())
     small_gain = gain < C.STOP_MIN_GAIN
     print("\nStopping rule (Part 5):")
-    print(f"  adequacy  s^2 = {d['s2']:.3f} within {C.STOP_S2_RANGE}: {adequate}  (also inspect residual plots)")
+    print(
+        f"  adequacy  s^2 = {d['s2']:.3f} within {C.STOP_S2_RANGE}: {adequate}  (also inspect "
+        "residual plots)"
+    )
     print(f"  precision every 95% CI within +/-{C.STOP_REL_CI}%: {precise}  "
           f"(k_ref {rel[0]:.1f}%, Ea {rel[1]:.1f}%, dH {rel[2]:.1f}%)")
-    print(f"  diminishing returns: best batch cuts SE of {tab.parameter[worst]} by {100 * gain:.0f}% "
-          f"(stop if < {100 * C.STOP_MIN_GAIN:.0f}%): {small_gain}")
+    print(
+        f"  diminishing returns: best batch cuts SE of {tab.parameter[worst]} by {100 * gain:.0f}% "
+        f"(stop if < {100 * C.STOP_MIN_GAIN:.0f}%): {small_gain}"
+    )
     verdict = adequate and (precise or small_gain)
     print("  -> STOP experimenting" if verdict else "  -> CONTINUE: request the recommended batch")
     return verdict

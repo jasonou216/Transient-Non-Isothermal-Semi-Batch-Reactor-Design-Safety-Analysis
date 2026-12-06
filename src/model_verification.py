@@ -6,8 +6,10 @@
  4. Solver-tolerance convergence: rtol 1e-6 vs 1e-11 (max change in T and X_A)
  5. Cooling-failure check: adiabatic, feed stopped at failure => final T equals the MTSR at failure
 
-    python src/model_verification.py --dataset real|synthetic   (uses fitted params if present, else PRIOR)
+    python src/model_verification.py --dataset real|synthetic
+    (uses fitted params if present, else PRIOR)
 """
+
 import argparse
 
 import numpy as np
@@ -27,7 +29,16 @@ def main(dataset):
     rows = []
 
     def add(check, case, value, tol, unit):
-        rows.append(dict(check=check, case=case, value=value, tolerance=tol, units=unit, passed=abs(value) <= tol))
+        rows.append(
+            dict(
+                check=check,
+                case=case,
+                value=value,
+                tolerance=tol,
+                units=unit,
+                passed=abs(value) <= tol,
+            )
+        )
 
     # Bench case = the first real experiment's conditions (so the report's Table 3 refers to Run 1);
     # falls back to a generic bench case when no data exist yet.
@@ -39,13 +50,29 @@ def main(dataset):
         t_end = max(b for _, b, _ in rx.feed) + 120
         df = simulate(rx, kin, t_end, n=800)
         Vfed = np.array([sum(q * max(0.0, min(t, b) - a) for a, b, q in rx.feed) for t in df["t"]])
-        add("N_A + N_C = N_A0", name, (df.NA + df.NC - rx.NA0).abs().max() / rx.NA0, 1e-6, "relative")
-        add("N_B + N_C = B fed", name, (df.NB + df.NC - rx.CBf * Vfed).abs().max() / rx.NA0, 1e-6, "relative")
-        add("V = V0 + volume fed", name, (df.V - rx.V0 - Vfed).abs().max() / rx.V0, 1e-6, "relative")
+        add(
+            "N_A + N_C = N_A0",
+            name,
+            (df.NA + df.NC - rx.NA0).abs().max() / rx.NA0,
+            1e-6,
+            "relative",
+        )
+        add(
+            "N_B + N_C = B fed",
+            name,
+            (df.NB + df.NC - rx.CBf * Vfed).abs().max() / rx.NA0,
+            1e-6,
+            "relative",
+        )
+        add(
+            "V = V0 + volume fed", name, (df.V - rx.V0 - Vfed).abs().max() / rx.V0, 1e-6, "relative"
+        )
 
         ad = rx.with_(UA=0.0, T_feed=rx.T0)
         da = simulate(ad, kin, t_end, n=800)
-        err = (ad.rhocp * da.V * (da["T"] - ad.T0) + kin.dH * da.NC).abs().max() / (-kin.dH * rx.NA0)
+        err = (ad.rhocp * da.V * (da["T"] - ad.T0) + kin.dH * da.NC).abs().max() / (
+            -kin.dH * rx.NA0
+        )
         add("adiabatic energy balance", name, err, 1e-6, "relative")
 
         iso = rx.with_(isothermal=True)
@@ -54,7 +81,13 @@ def main(dataset):
         post = di[di.t >= tf]
         k = kin.k(rx.T0)
         CA_an = 1.0 / (1.0 / post.CA.iloc[0] + k * (post.t - post.t.iloc[0]))
-        add("isothermal post-feed analytic C_A", name, (post.CA - CA_an).abs().max() / rx.CA0, 1e-5, "relative")
+        add(
+            "isothermal post-feed analytic C_A",
+            name,
+            (post.CA - CA_an).abs().max() / rx.CA0,
+            1e-5,
+            "relative",
+        )
 
         lo = simulate(rx, kin, t_end, n=400, rtol=1e-6, atol=1e-6)
         hi = simulate(rx, kin, t_end, n=400, rtol=1e-11, atol=1e-11)

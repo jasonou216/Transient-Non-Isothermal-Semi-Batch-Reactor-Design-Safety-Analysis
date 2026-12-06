@@ -50,7 +50,7 @@ pip install -r requirements-dev.txt
 python src/run_pipeline.py
 ```
 
-This takes about 2 minutes. It runs the nine steps in Section 5 in order and finishes by writing
+This takes about 4 to 8 minutes, depending on the computer. It runs the nine steps in Section 5 in order and finishes by writing
 **`results/README.md`**: an index of every figure and table, each with its caption and the report
 part it belongs to. Open that file first.
 
@@ -98,8 +98,15 @@ temperature error and a 0.03 mol/L concentration error count equally. The fit st
 different guesses, so it cannot stop in a local minimum. The parameter covariance
 Cov = s²(JᵀJ)⁻¹ then gives the standard errors and 95 % confidence intervals.
 
+Two robustness checks follow. **Leave-one-run-out:** the fit is repeated without each run in turn,
+and the refitted parameters predict the run that was left out. **Bootstrap:** 500 synthetic data
+sets (fitted model plus residuals resampled in blocks of 10 samples) are refitted to give 95 %
+intervals without the linearisation. The bootstrap is the slowest part of this step (about 2 to
+4 minutes); its settings are `BOOT_N`, `BOOT_BLOCK` and `BOOT_SEED` in `src/config.py`.
+
 **Writes.** `fig01_fit_runs.png`, `fig02_fit_residuals.png`, `part6_fitted_parameters.csv`,
-`part6_parameter_correlation.csv`, `data/processed/fitted_parameters.json` (read by every later
+`part6_parameter_correlation.csv`, `part6_leave_one_run_out.csv`, `part6_bootstrap.csv`,
+`part6_bootstrap_draws.csv`, `data/processed/fitted_parameters.json` (read by every later
 step) and `data/processed/<run>_processed.csv` (each measurement, the model at the same time, and
 the residual).
 
@@ -293,7 +300,7 @@ This proves the regression and uncertainty code work. **None of these numbers be
 | Command | Time |
 |---|---|
 | `pytest` | under 5 s |
-| `run_pipeline.py` (real, 4 runs + validation) | about 2 min |
+| `run_pipeline.py` (real, 4 runs + validation) | about 4 to 8 min |
 | `run_pipeline.py --dataset synthetic` (5 runs) | about 3 min |
 | `design_scenarios.py` | about 4 min |
 

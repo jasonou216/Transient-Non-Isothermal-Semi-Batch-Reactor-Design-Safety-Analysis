@@ -201,7 +201,10 @@ Run 4 prediction as frozen before the request (Fit 2 parameters), with its 95 % 
 | [part5_next_2_runs_after_1.csv](tables/part5_next_2_runs_after_1.csv) | Part 5 | Recommended batch of next runs, chosen jointly (greedy D-optimal). |
 | [part5_next_2_runs_after_3.csv](tables/part5_next_2_runs_after_3.csv) | Part 5 | Recommended batch of next runs, chosen jointly (greedy D-optimal). |
 | [part5_next_2_runs_after_4.csv](tables/part5_next_2_runs_after_4.csv) | Part 5 | Recommended batch of next runs, chosen jointly (greedy D-optimal). |
+| [part6_bootstrap.csv](tables/part6_bootstrap.csv) | Part 6 | Moving-block residual bootstrap 95 % CIs against the linearised CIs. |
+| [part6_bootstrap_draws.csv](tables/part6_bootstrap_draws.csv) | Part 6 | Every bootstrap refit (k_ref, Ea, dH). |
 | [part6_fitted_parameters.csv](tables/part6_fitted_parameters.csv) | Part 6 | Table 5: fitted parameters with standard errors and 95 % CIs. |
+| [part6_leave_one_run_out.csv](tables/part6_leave_one_run_out.csv) | Part 6 | Leave-one-run-out: refit without each run, shift of k, Ea and dH, and prediction error on the left-out run. |
 | [part6_parameter_correlation.csv](tables/part6_parameter_correlation.csv) | Part 6 | Correlation between the fitted parameters. |
 | [part6_per_run_k.csv](tables/part6_per_run_k.csv) | Part 6 | Arrhenius check: k fitted to each run alone against the global fit at that run's mean temperature. |
 | [part7_R4_blind_score.csv](tables/part7_R4_blind_score.csv) |  |  |
@@ -228,6 +231,23 @@ Run 4 prediction as frozen before the request (Fit 2 parameters), with its 95 % 
 | Fit 3 | R1, R2, R3, R4 |        4 |       325 | 1.001 |    2400 | Ea                   | kJ/mol      |  57.76     |  57.55     |   57.98     |         0.3744 |
 | Fit 3 | R1, R2, R3, R4 |        4 |       325 | 1.001 |    2400 | dH_rxn               | kJ/mol      | -83.39     | -83.92     |  -82.87     |         0.6323 |
 | Fit 3 | R1, R2, R3, R4 |        4 |       325 | 1.001 |    2400 | k @ 315 K (common T) | L/(mol min) |   0.01966  |   0.01957  |    0.01976  |         0.4835 |
+
+### part6_leave_one_run_out
+
+| left_out   | fitted_runs   |   T_ref_subset_K |   s2_subset |   k_at_full_Tref |   k_shift_pct |   Ea_kJmol |   Ea_shift_pct |   dH_kJmol |   dH_shift_pct |   CA_rmse_over_sigma |   CA_bias_over_sigma |   CB_rmse_over_sigma |   CB_bias_over_sigma |   CC_rmse_over_sigma |   CC_bias_over_sigma |   T_rmse_over_sigma |   T_bias_over_sigma |   T_peak_error_K |
+|:-----------|:--------------|-----------------:|------------:|-----------------:|--------------:|-----------:|---------------:|-----------:|---------------:|---------------------:|---------------------:|---------------------:|---------------------:|---------------------:|---------------------:|--------------------:|--------------------:|-----------------:|
+| R1         | R2, R3, R4    |              330 |       1.002 |          0.03873 |      -0.06144 |      57.87 |        0.179   |     -83.34 |       -0.06478 |               1.502  |             -0.00298 |               1.397  |            -0.06103  |               0.5727 |             -0.1394  |              1.035  |            -0.0769  |          -0.7293 |
+| R2         | R1, R3, R4    |              320 |       1.002 |          0.03877 |       0.03477 |      57.74 |       -0.04233 |     -83.25 |       -0.1766  |               0.7011 |              0.01692 |               0.4748 |             0.005689 |               1.243  |             -0.07084 |              1.014  |            -0.1802  |          -0.3692 |
+| R3         | R1, R2, R4    |              325 |       1.001 |          0.0388  |       0.1029  |      57.79 |        0.05333 |     -83.38 |       -0.01364 |               0.6996 |             -0.01155 |               1.281  |            -0.07312  |               1.044  |              0.06512 |              0.9683 |             0.01784 |          -0.4251 |
+| R4         | R1, R2, R3    |              315 |       1.002 |          0.0387  |      -0.1518  |      57.7  |       -0.1046  |     -83.6  |        0.251   |               0.8807 |              0.04192 |               0.4071 |             0.1257   |               1.026  |             -0.06852 |              0.9874 |            -0.1166  |           0.167  |
+
+### part6_bootstrap
+
+| parameter     | units       |   estimate |   linear_se |   linear_ci95_low |   linear_ci95_high |   boot_se |   boot_ci95_low |   boot_ci95_high |   boot_mean_minus_estimate |   se_ratio_boot_to_linear |   n_boot |   n_converged |   block_length |
+|:--------------|:------------|-----------:|------------:|------------------:|-------------------:|----------:|----------------:|-----------------:|---------------------------:|--------------------------:|---------:|--------------:|---------------:|
+| k_ref @ 325 K | L/(mol min) |    0.03876 |   0.0001107 |           0.03854 |            0.03897 | 9.101e-05 |         0.03851 |          0.03886 |                  -6.27e-05 |                    0.8219 |      500 |           500 |             10 |
+| Ea            | kJ/mol      |   57.76    |   0.1103    |          57.55    |           57.98    | 0.09879   |        57.63    |         58.01    |                   0.05655  |                    0.8959 |      500 |           500 |             10 |
+| dH_rxn        | kJ/mol      |  -83.39    |   0.2689    |         -83.92    |          -82.87    | 0.2368    |       -84.15    |        -83.23    |                  -0.2678   |                    0.8808 |      500 |           500 |             10 |
 
 ### part4_verification_checks
 

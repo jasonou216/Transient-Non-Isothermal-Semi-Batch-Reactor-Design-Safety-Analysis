@@ -145,7 +145,7 @@ pip install -r requirements.txt
 python src/run_pipeline.py
 ```
 
-That takes about 2 minutes and rewrites `results/`. See **[HOW_TO_RUN.md](HOW_TO_RUN.md)** for each
+That takes about 4 to 8 minutes and rewrites `results/`. See **[HOW_TO_RUN.md](HOW_TO_RUN.md)** for each
 step on its own, adding a new run, and troubleshooting.
 
 ## Report map

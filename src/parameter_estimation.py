@@ -9,6 +9,9 @@ Method
   * Several starting points -> guards against local minima.
   * Uncertainty: cov = s^2 (J^T J)^-1 (J by central differences), 95 % CI with Student t;
     the correlation matrix shows identifiability.
+  * Robustness checks: leave-one-run-out refits (each run's influence, and the prediction of a
+    run the fit has not seen) and a moving-block residual bootstrap (95 % intervals without the
+    linearisation), settings BOOT_N, BOOT_BLOCK, BOOT_SEED in config.py.
 
     python src/parameter_estimation.py --dataset real|synthetic
 """
@@ -75,7 +78,7 @@ def fit(runs):
     best = min((least_squares(residuals, x0, args=(runs, T_ref, sig), bounds=bounds,
                               diff_step=1e-5, x_scale=[1, 10, 10]) for x0 in starts),
                key=lambda s: s.cost)
-    sig = per_var_sigma(best.x, runs, T_ref, sig)                    # stage 2: refit with data-based sigmas
+    sig = per_var_sigma(best.x, runs, T_ref, sig)  # stage 2: refit with data-based sigmas
     best = least_squares(residuals, best.x, args=(runs, T_ref, sig), bounds=bounds,
                          diff_step=1e-5, x_scale=[1, 10, 10])
     theta = best.x
@@ -93,12 +96,32 @@ def report(res):
     se = np.sqrt(np.diag(cov))
     tq = student_t.ppf(0.975, dof)
     k = np.exp(th[0])
-    rows = [dict(parameter=f"k_ref @ {res['T_ref']:.0f} K", units="L/(mol min)", estimate=k,
-                 std_error=k * se[0], ci95_low=np.exp(th[0] - tq * se[0]), ci95_high=np.exp(th[0] + tq * se[0])),
-            dict(parameter="Ea", units="kJ/mol", estimate=th[1], std_error=se[1],
-                 ci95_low=th[1] - tq * se[1], ci95_high=th[1] + tq * se[1]),
-            dict(parameter="dH_rxn", units="kJ/mol", estimate=th[2], std_error=se[2],
-                 ci95_low=th[2] - tq * se[2], ci95_high=th[2] + tq * se[2])]
+    rows = [
+        dict(
+            parameter=f"k_ref @ {res['T_ref']:.0f} K",
+            units="L/(mol min)",
+            estimate=k,
+            std_error=k * se[0],
+            ci95_low=np.exp(th[0] - tq * se[0]),
+            ci95_high=np.exp(th[0] + tq * se[0]),
+        ),
+        dict(
+            parameter="Ea",
+            units="kJ/mol",
+            estimate=th[1],
+            std_error=se[1],
+            ci95_low=th[1] - tq * se[1],
+            ci95_high=th[1] + tq * se[1],
+        ),
+        dict(
+            parameter="dH_rxn",
+            units="kJ/mol",
+            estimate=th[2],
+            std_error=se[2],
+            ci95_low=th[2] - tq * se[2],
+            ci95_high=th[2] + tq * se[2],
+        ),
+    ]
     table = pd.DataFrame(rows)
     table["rel_95CI_%"] = 100 * tq * np.array([se[0], se[1] / abs(th[1]), se[2] / abs(th[2])])
     corr = cov / np.outer(se, se)
@@ -157,7 +180,11 @@ def write_processed_runs(runs, kin, dataset):
             out[f"{v}_{unit}_residual"] = out[f"{v}_{unit}_data"] - out[f"{v}_{unit}_model"]
         out["XA_data"] = 1 - d["CA"].to_numpy() * out["V_L"] / (rx.CA0 * rx.V0)
         out["XA_model"] = sim["XA"].to_numpy()
-        out.to_csv(processed_path(dataset, f"{run['run_id']}_processed.csv"), index=False, float_format="%.6g")
+        out.to_csv(
+            processed_path(dataset, f"{run['run_id']}_processed.csv"),
+            index=False,
+            float_format="%.6g",
+        )
 
 
 T_COMMON = 315.0   # K, temperature at which k is compared across fits (the Fit 2 reference)
@@ -185,13 +212,31 @@ def fit_history(runs, final_res):
         tab, _ = report(res)
         lnk, se = ln_k_at(res, T_COMMON)
         tq = student_t.ppf(0.975, res["dof"])
-        extra = dict(parameter=f"k @ {T_COMMON:.0f} K (common T)", units="L/(mol min)", estimate=np.exp(lnk),
-                     ci95_low=np.exp(lnk - tq * se), ci95_high=np.exp(lnk + tq * se), **{"rel_95CI_%": 100 * tq * se})
+        extra = dict(
+            parameter=f"k @ {T_COMMON:.0f} K (common T)",
+            units="L/(mol min)",
+            estimate=np.exp(lnk),
+            ci95_low=np.exp(lnk - tq * se),
+            ci95_high=np.exp(lnk + tq * se),
+            **{"rel_95CI_%": 100 * tq * se},
+        )
         for r in [*tab.to_dict("records"), extra]:
-            rows.append(dict(fit=f"Fit {i}", runs=", ".join(x["run_id"] for x in runs[:n]), n_runs=n,
-                             T_ref_K=res["T_ref"], s2=res["s2"], n_obs=res["n"], parameter=r["parameter"],
-                             units=r["units"], estimate=r["estimate"], ci95_low=r["ci95_low"],
-                             ci95_high=r["ci95_high"], rel_95CI_pct=r["rel_95CI_%"]))
+            rows.append(
+                dict(
+                    fit=f"Fit {i}",
+                    runs=", ".join(x["run_id"] for x in runs[:n]),
+                    n_runs=n,
+                    T_ref_K=res["T_ref"],
+                    s2=res["s2"],
+                    n_obs=res["n"],
+                    parameter=r["parameter"],
+                    units=r["units"],
+                    estimate=r["estimate"],
+                    ci95_low=r["ci95_low"],
+                    ci95_high=r["ci95_high"],
+                    rel_95CI_pct=r["rel_95CI_%"],
+                )
+            )
     return pd.DataFrame(rows), fits
 
 
@@ -204,18 +249,134 @@ def per_run_k(runs, res):
     for run in runs:
         Tm = float(run["data"]["T"].mean())
         lnk0, se_glob = ln_k_at(res, Tm)
-        f = least_squares(lambda x: residuals(np.array([x[0], th[1], th[2]]), [run], Tm, sig), [lnk0],
-                          diff_step=1e-5)
+        f = least_squares(
+            lambda x: residuals(np.array([x[0], th[1], th[2]]), [run], Tm, sig),
+            [lnk0],
+            diff_step=1e-5,
+        )
         n = f.fun.size
         s2 = float(f.fun @ f.fun / (n - 1))
         se = float(np.sqrt(s2 / (f.jac[:, 0] @ f.jac[:, 0])))
         tq = student_t.ppf(0.975, n - 1)
-        rows.append(dict(run=run["run_id"], T_mean_K=Tm, T_min_K=float(run["data"]["T"].min()),
-                         T_max_K=float(run["data"]["T"].max()), k_run=float(np.exp(f.x[0])),
-                         k_run_ci95_low=float(np.exp(f.x[0] - tq * se)), k_run_ci95_high=float(np.exp(f.x[0] + tq * se)),
-                         k_global=float(np.exp(lnk0)), ratio_run_to_global=float(np.exp(f.x[0] - lnk0)),
-                         z=float((f.x[0] - lnk0) / np.hypot(se, se_glob))))
+        rows.append(
+            dict(
+                run=run["run_id"],
+                T_mean_K=Tm,
+                T_min_K=float(run["data"]["T"].min()),
+                T_max_K=float(run["data"]["T"].max()),
+                k_run=float(np.exp(f.x[0])),
+                k_run_ci95_low=float(np.exp(f.x[0] - tq * se)),
+                k_run_ci95_high=float(np.exp(f.x[0] + tq * se)),
+                k_global=float(np.exp(lnk0)),
+                ratio_run_to_global=float(np.exp(f.x[0] - lnk0)),
+                z=float((f.x[0] - lnk0) / np.hypot(se, se_glob)),
+            )
+        )
     return pd.DataFrame(rows)
+
+
+def leave_one_run_out(runs, res):
+    """Refit on every subset that leaves one bench run out, then predict the left-out run with
+    the subset's parameters. Shows how much each run moves the estimates, and how well the model
+    predicts a run it was not fitted to (errors in units of the full-fit noise sigma).
+    Written to part6_leave_one_run_out.csv."""
+    if len(runs) < 3:
+        return pd.DataFrame()
+    sig_full = res["sig"]
+    lnk_full, _ = ln_k_at(res, res["T_ref"])
+    rows = []
+    for j, out in enumerate(runs):
+        sub = fit([r for i, r in enumerate(runs) if i != j])
+        lnk, _ = ln_k_at(sub, res["T_ref"])
+        d = out["data"]
+        sim = simulate(bench_reactor(out["cond"]), kin_from_theta(sub["theta"], sub["T_ref"]),
+                       d["t"].max(), t_eval=d["t"].to_numpy())
+        row = dict(
+            left_out=out["run_id"],
+            fitted_runs=", ".join(r["run_id"] for i, r in enumerate(runs) if i != j),
+            T_ref_subset_K=sub["T_ref"],
+            s2_subset=sub["s2"],
+            k_at_full_Tref=float(np.exp(lnk)),
+            k_shift_pct=100 * float(np.exp(lnk - lnk_full) - 1),
+            Ea_kJmol=float(sub["theta"][1]),
+            Ea_shift_pct=100 * float(sub["theta"][1] / res["theta"][1] - 1),
+            dH_kJmol=float(sub["theta"][2]),
+            dH_shift_pct=100 * float(sub["theta"][2] / res["theta"][2] - 1),
+        )
+        for v in VARS:
+            e = (sim[v].to_numpy() - d[v].to_numpy()) / sig_full[v]
+            e = e[np.isfinite(e)]
+            row[f"{v}_rmse_over_sigma"] = float(np.sqrt(np.mean(e**2)))
+            row[f"{v}_bias_over_sigma"] = float(np.mean(e))
+        row["T_peak_error_K"] = float(sim["T"].max() - d["T"].max())
+        rows.append(row)
+    return pd.DataFrame(rows)
+
+
+def bootstrap(runs, res, n_boot=None, block=None, seed=None):
+    """Moving-block residual bootstrap. Synthetic data sets are built as the fitted model plus
+    residuals resampled in blocks of BOOT_BLOCK consecutive samples (per run and variable, so
+    the autocorrelation of the residuals is kept); each is refitted from the fitted parameters
+    with T_ref and the noise sigmas held fixed. The 2.5 and 97.5 percentiles give a 95 % interval
+    that does not assume the linearisation behind cov = s^2 (J^T J)^-1.
+    Returns (summary table, all draws)."""
+    n_boot = C.BOOT_N if n_boot is None else n_boot
+    block = C.BOOT_BLOCK if block is None else block
+    rng = np.random.default_rng(C.BOOT_SEED if seed is None else seed)
+    th, T_ref, sig = res["theta"], res["T_ref"], res["sig"]
+    kin = kin_from_theta(th, T_ref)
+    base = []
+    for run in runs:
+        d = run["data"]
+        sim = simulate(bench_reactor(run["cond"]), kin, d["t"].max(), t_eval=d["t"].to_numpy())
+        base.append({v: (sim[v].to_numpy(), d[v].to_numpy() - sim[v].to_numpy()) for v in VARS})
+    bounds = ([-20, 1.0, -1000.0], [10, 400.0, 200.0])
+    draws = []
+    for b in range(n_boot):
+        fake = []
+        for run, parts in zip(runs, base):
+            d = run["data"].copy()
+            for v in VARS:
+                model, e = parts[v]
+                n = e.size
+                starts = rng.integers(0, n - block + 1, size=-(-n // block))
+                idx = (starts[:, None] + np.arange(block)).ravel()[:n]
+                d[v] = model + e[idx]
+            fake.append(dict(run, data=d))
+        f = least_squares(residuals, th, args=(fake, T_ref, sig), bounds=bounds,
+                          diff_step=1e-5, x_scale=[1, 10, 10])
+        draws.append(dict(draw=b, lnk_ref=f.x[0], k_ref=float(np.exp(f.x[0])), Ea_kJmol=f.x[1],
+                          dH_kJmol=f.x[2], converged=bool(f.success)))
+    draws = pd.DataFrame(draws)
+    ok = draws[draws.converged]
+    se = np.sqrt(np.diag(res["cov"]))
+    tq = student_t.ppf(0.975, res["dof"])
+    k = float(np.exp(th[0]))
+    lin = [(k, k * se[0], np.exp(th[0] - tq * se[0]), np.exp(th[0] + tq * se[0])),
+           (th[1], se[1], th[1] - tq * se[1], th[1] + tq * se[1]),
+           (th[2], se[2], th[2] - tq * se[2], th[2] + tq * se[2])]
+    rows = []
+    for (name, units, col), (est, lse, lo, hi) in zip(
+        [(f"k_ref @ {T_ref:.0f} K", "L/(mol min)", "k_ref"), ("Ea", "kJ/mol", "Ea_kJmol"),
+         ("dH_rxn", "kJ/mol", "dH_kJmol")], lin):
+        x = ok[col].to_numpy()
+        rows.append(dict(
+            parameter=name,
+            units=units,
+            estimate=float(est),
+            linear_se=float(lse),
+            linear_ci95_low=float(lo),
+            linear_ci95_high=float(hi),
+            boot_se=float(np.std(x, ddof=1)),
+            boot_ci95_low=float(np.percentile(x, 2.5)),
+            boot_ci95_high=float(np.percentile(x, 97.5)),
+            boot_mean_minus_estimate=float(np.mean(x) - est),
+            se_ratio_boot_to_linear=float(np.std(x, ddof=1) / lse),
+            n_boot=int(len(draws)),
+            n_converged=int(len(ok)),
+            block_length=int(block),
+        ))
+    return pd.DataFrame(rows), draws
 
 
 def plot_kinetics(runs, res, fits, prk, dataset):
@@ -227,9 +388,18 @@ def plot_kinetics(runs, res, fits, prk, dataset):
     for (name, ids, rr), c, ls in zip(fits, ["C7", "C0", "C2", "C3"], ["--", "-", "-.", ":"]):
         lnk, se = ln_k_at(rr, T)
         tq = student_t.ppf(0.975, rr["dof"])
-        ax.plot(1e3 / T, lnk, ls, color=c, label=f"{name} ({', '.join(ids)}): Ea = {rr['theta'][1]:.1f} kJ/mol")
+        ax.plot(
+            1e3 / T,
+            lnk,
+            ls,
+            color=c,
+            label=f"{name} ({', '.join(ids)}): Ea = {rr['theta'][1]:.1f} kJ/mol",
+        )
         ax.fill_between(1e3 / T, lnk - tq * se, lnk + tq * se, color=c, alpha=0.15)
-    yerr = [np.log(prk.k_run) - np.log(prk.k_run_ci95_low), np.log(prk.k_run_ci95_high) - np.log(prk.k_run)]
+    yerr = [
+        np.log(prk.k_run) - np.log(prk.k_run_ci95_low),
+        np.log(prk.k_run_ci95_high) - np.log(prk.k_run),
+    ]
     ax.errorbar(1e3 / prk.T_mean_K, np.log(prk.k_run), yerr=yerr, fmt="ko", ms=5, capsize=3,
                 label="each run fitted alone (95 % CI)")
     for _, r in prk.iterrows():
@@ -253,9 +423,17 @@ def plot_kinetics(runs, res, fits, prk, dataset):
                [(r.estimate, r.ci95_low, r.ci95_high) for r in tab.itertuples()][1:]
         for a, (est, lo, hi) in zip(ax, vals):
             a.errorbar([j], [est], yerr=[[est - lo], [hi - est]], fmt="o", capsize=5, color="C0")
-            a.annotate(f"{est:.4g}\n[{lo:.4g}, {hi:.4g}]", (j, est), textcoords="offset points", xytext=(8, 0),
-                       fontsize=7, va="center")
-    for a, t in zip(ax, [f"k at {T_COMMON:.0f} K (L/(mol min))", "E_a (kJ/mol)", "dH_rxn (kJ/mol)"]):
+            a.annotate(
+                f"{est:.4g}\n[{lo:.4g}, {hi:.4g}]",
+                (j, est),
+                textcoords="offset points",
+                xytext=(8, 0),
+                fontsize=7,
+                va="center",
+            )
+    for a, t in zip(
+        ax, [f"k at {T_COMMON:.0f} K (L/(mol min))", "E_a (kJ/mol)", "dH_rxn (kJ/mol)"]
+    ):
         a.set_title(t, fontsize=10)
         a.set_xticks(range(len(fits)))
         a.set_xticklabels(labels, fontsize=8)
@@ -302,10 +480,23 @@ def main(dataset):
     table, corr = report(res)
     table.to_csv(table_path(dataset, "part6_fitted_parameters"), index=False)
     corr.to_csv(table_path(dataset, "part6_parameter_correlation"))
-    save_json(dict(k_ref=kin.k_ref, Ea_kJmol=kin.Ea / 1e3, dH_kJmol=kin.dH / 1e3, T_ref=res["T_ref"],
-                   theta=res["theta"], cov_theta=res["cov"], noise_sigma=res["sig"], s2=res["s2"],
-                   n_obs=res["n"], dof=res["dof"], JtJ_condition_number=res["cond_number"],
-                   runs=[r["run_id"] for r in runs]), processed_path(dataset, "fitted_parameters.json"))
+    save_json(
+        dict(
+            k_ref=kin.k_ref,
+            Ea_kJmol=kin.Ea / 1e3,
+            dH_kJmol=kin.dH / 1e3,
+            T_ref=res["T_ref"],
+            theta=res["theta"],
+            cov_theta=res["cov"],
+            noise_sigma=res["sig"],
+            s2=res["s2"],
+            n_obs=res["n"],
+            dof=res["dof"],
+            JtJ_condition_number=res["cond_number"],
+            runs=[r["run_id"] for r in runs],
+        ),
+        processed_path(dataset, "fitted_parameters.json"),
+    )
     plot_runs(runs, kin, dataset)
     hist, fits = fit_history(runs, res)
     hist.to_csv(table_path(dataset, "part5_fit_history"), index=False)
@@ -313,6 +504,15 @@ def main(dataset):
     prk.to_csv(table_path(dataset, "part6_per_run_k"), index=False)
     plot_kinetics(runs, res, fits, prk, dataset)
     print("Per-run k (Arrhenius check):\n" + prk.round(5).to_string(index=False))
+    loo = leave_one_run_out(runs, res)
+    if not loo.empty:
+        loo.to_csv(table_path(dataset, "part6_leave_one_run_out"), index=False)
+        print("Leave-one-run-out:\n" + loo.round(3).to_string(index=False))
+    boot, draws = bootstrap(runs, res)
+    boot.to_csv(table_path(dataset, "part6_bootstrap"), index=False)
+    draws.to_csv(table_path(dataset, "part6_bootstrap_draws"), index=False)
+    print("Bootstrap vs linearised 95 % CI:\n"
+          + boot.to_string(index=False, float_format=lambda x: f"{x:.4g}"))
     write_processed_runs(runs, kin, dataset)
     print(table.to_string(index=False, float_format=lambda x: f"{x:.4g}"))
     print("Correlation:\n" + corr.round(3).to_string())
@@ -321,11 +521,15 @@ def main(dataset):
     truth = C.DATASETS[dataset]["experiments"] / "TRUE_PARAMS.json"
     if truth.exists():                     # synthetic only: did we recover the truth?
         t = json.loads(truth.read_text())
-        k_true = t["k_ref"] * np.exp(-t["Ea_kJmol"] * 1e3 / C.R * (1 / res["T_ref"] - 1 / t["T_ref"]))
+        k_true = t["k_ref"] * np.exp(
+            -t["Ea_kJmol"] * 1e3 / C.R * (1 / res["T_ref"] - 1 / t["T_ref"])
+        )
         true_vals = [k_true, t["Ea_kJmol"], t["dH_kJmol"]]
         chk = table[["parameter", "estimate", "ci95_low", "ci95_high"]].copy()
         chk["true"] = true_vals
-        chk["true_inside_95CI"] = (chk["true"] >= chk["ci95_low"]) & (chk["true"] <= chk["ci95_high"])
+        chk["true_inside_95CI"] = (chk["true"] >= chk["ci95_low"]) & (
+            chk["true"] <= chk["ci95_high"]
+        )
         chk.to_csv(table_path(dataset, "part6_truth_recovery_selftest"), index=False)
         print("Truth recovery:\n" + chk.to_string(index=False, float_format=lambda x: f"{x:.4g}"))
     return res
