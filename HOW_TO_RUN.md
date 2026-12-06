@@ -44,6 +44,18 @@ For the tests and the formatted tables in `results/README.md`, also install:
 pip install -r requirements-dev.txt
 ```
 
+To reproduce the committed results file for file, install the exact versions they were produced with
+instead (Python 3.13):
+
+```bash
+pip install -r requirements-tested.txt
+```
+
+With newer versions every Fit 3, safety and design number agrees to three significant figures. The only
+value that moves visibly is the historical Fit 1 (Run 1 only) estimate of E_a, 47.15 or 46.95 kJ/mol
+depending on the versions: a single run barely determines E_a (95 % CI about ±47 %), so the optimiser
+stops at a slightly different point of a flat minimum.
+
 ## 3. Quick start: reproduce the report results
 
 ```bash

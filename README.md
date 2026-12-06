@@ -52,6 +52,7 @@ Every figure and table, with a caption and the report section it belongs to, is 
 ├── HOW_TO_RUN.md               install, run, add new data, troubleshoot
 ├── requirements.txt            Python packages (tested versions)
 ├── requirements-dev.txt        extra packages for the tests
+├── requirements-tested.txt     exact versions that reproduce the results byte for byte
 │
 ├── src/                        the analysis code (one module per step, run in this order)
 │   ├── config.py               every constant and engineering DECISION in one place
