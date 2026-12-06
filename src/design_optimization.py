@@ -22,12 +22,32 @@ import numpy as np
 import pandas as pd
 
 import config as C
-from common import (fig_path, full_reactor, full_V_B, load_fit, mark_feed, processed_path, sample_kinetics,
-                    save_json, table_path)
+from common import (
+    fig_path,
+    full_reactor,
+    full_V_B,
+    load_fit,
+    mark_feed,
+    processed_path,
+    sample_kinetics,
+    save_json,
+    table_path,
+)
 from semi_batch_model import constant_feed, metrics, simulate, staged_feed
 from safety_analysis import T_SAFE_FAIL, T_SAFE_NORMAL, cooling_failure_scan, is_safe
 
-UA_FACTORS = [0.01, 0.02, 0.05, 0.1, 0.25, 0.5, 0.75, 1.0, 1.5, 2.0]   # x ua_scaled(); low end extended so the
+UA_FACTORS = [
+    0.01,
+    0.02,
+    0.05,
+    0.1,
+    0.25,
+    0.5,
+    0.75,
+    1.0,
+    1.5,
+    2.0,
+]  # x ua_scaled(); low end extended so the
 #    minimum UA that meets the target is found, not just bounded by the grid edge
 TC_GRID = [303.15, 313.15, 323.15, 333.15, 343.15]
 T_FEED_GRID = np.geomspace(15, 200, 12)
@@ -49,7 +69,9 @@ def to_feed(p):
 
 
 def reactor_for(d, UA_mult=1.0, **kw):
-    return full_reactor(feed=to_feed(d), UA_factor=d["UA_factor"] * UA_mult, T0=d["Tc"], Tc=d["Tc"], **kw)
+    return full_reactor(
+        feed=to_feed(d), UA_factor=d["UA_factor"] * UA_mult, T0=d["Tc"], Tc=d["Tc"], **kw
+    )
 
 
 def evaluate(kin, d, UA_mult=1.0):
@@ -68,11 +90,14 @@ def optimise(kin, UA_factors, UA_mult=1.0):
 
 def best_per_ua(grid):
     s = grid[grid.safe]
-    return s.loc[s.groupby(["UA_factor", "policy"]).XA_end.idxmax()].sort_values(["UA_factor", "policy"])
+    return s.loc[s.groupby(["UA_factor", "policy"]).XA_end.idxmax()].sort_values(
+        ["UA_factor", "policy"]
+    )
 
 
 def pick(grid):
-    """Target-meeting safe design with the largest margin, at the installed UA or the smallest UA."""
+    """Target-meeting safe design with the largest margin, at the installed UA or the
+    smallest UA."""
     s = grid[grid.safe]
     if s.empty:
         return grid.loc[grid.margin_K.idxmax()], False
@@ -98,7 +123,10 @@ def main(dataset):
     best = best_per_ua(grid)
     best.to_csv(table_path(dataset, "part10_best_design_per_UA"), index=False)
     rec, met = pick(grid)
-    rec_d = {k: (rec[k] if k == "policy" else float(rec[k])) for k in ["policy", "t_feed", "frac", "ratio", "Tc", "UA_factor"]}
+    rec_d = {
+        k: (rec[k] if k == "policy" else float(rec[k]))
+        for k in ["policy", "t_feed", "frac", "ratio", "Tc", "UA_factor"]
+    }
     edges = [n for n, v, g in [("UA", rec_d["UA_factor"], UA_FACTORS), ("Tc", rec_d["Tc"], TC_GRID),
                                ("t_feed", rec_d["t_feed"], T_FEED_GRID)] if v in (min(g), max(g))]
     if edges:
@@ -140,7 +168,9 @@ def main(dataset):
     for c, (row, d) in worst.items():
         ax[3].plot(d.t, d["T"], label=f"{c}, fail at {row['t_fail']:.0f} min")
     ax[3].axhline(C.T_LIMIT, color="r", lw=1, label="T limit")
-    ax[3].axhline(C.T_TRIP, color="grey", ls=":", lw=1, label=f"feed trip ({C.T_TRIP - 273.15:.0f} C)")
+    ax[3].axhline(
+        C.T_TRIP, color="grey", ls=":", lw=1, label=f"feed trip ({C.T_TRIP - 273.15:.0f} C)"
+    )
     ax[3].axhline(C.T_ALARM, color="C4", ls="--", lw=1, label=f"alarm ({C.T_ALARM - 273.15:.0f} C)")
     ax[3].set_ylabel("T (K)")
     ax[3].set_title("worst-case cooling failure")
@@ -149,8 +179,12 @@ def main(dataset):
         a.legend(fontsize=7, loc="best")
     mark_feed(ax[0], rx.feed)
     fig.subplots_adjust(top=0.80)
-    fig.suptitle(f"Recommended: {rec_d['policy']} feed over {rec_d['t_feed']:.0f} min, Tc = {rec_d['Tc'] - 273.15:.0f} C, "
-                 f"UA = {rec_d['UA_factor'] * UA0:.0f} W/K   (parameters: runs {', '.join(load_fit(dataset)[3]['runs'])})")
+    fig.suptitle(
+        f"Recommended: {rec_d['policy']} feed over {rec_d['t_feed']:.0f} min, Tc = "
+        f"{rec_d['Tc'] - 273.15:.0f} C, "
+        f"UA = {rec_d['UA_factor'] * UA0:.0f} W/K   (parameters: runs "
+        f"{', '.join(load_fit(dataset)[3]['runs'])})"
+    )
     fig.savefig(fig_path(dataset, "fig11_recommended_design"))
     plt.close(fig)
 
@@ -162,15 +196,29 @@ def main(dataset):
         fixed = evaluate(k, rec_d, uam)
         g = optimise(k, UA_FACTORS, uam)
         r, ok = pick(g)
-        sens.append(dict(case=name, fixed_XA=fixed["XA_end"], fixed_Tmax=fixed["T_max"],
-                         fixed_MTSR=fixed["MTSR_max"], fixed_margin_K=fixed["margin_K"], fixed_safe=fixed["safe"],
-                         reopt_policy=r["policy"], reopt_t_feed=r["t_feed"], reopt_Tc=r["Tc"],
-                         reopt_UA_W_K=r["UA_factor"] * UA0 * uam, reopt_XA=r["XA_end"], reopt_meets_target=ok))
+        sens.append(
+            dict(
+                case=name,
+                fixed_XA=fixed["XA_end"],
+                fixed_Tmax=fixed["T_max"],
+                fixed_MTSR=fixed["MTSR_max"],
+                fixed_margin_K=fixed["margin_K"],
+                fixed_safe=fixed["safe"],
+                reopt_policy=r["policy"],
+                reopt_t_feed=r["t_feed"],
+                reopt_Tc=r["Tc"],
+                reopt_UA_W_K=r["UA_factor"] * UA0 * uam,
+                reopt_XA=r["XA_end"],
+                reopt_meets_target=ok,
+            )
+        )
     sens = pd.DataFrame(sens)
     sens.to_csv(table_path(dataset, "part11_sensitivity"), index=False)
 
     # parameter-uncertainty Monte Carlo on the recommended design
-    mc = pd.DataFrame([evaluate(k, rec_d) for k in sample_kinetics(theta, cov, kin.T_ref, N_MC, seed=1)])
+    mc = pd.DataFrame(
+        [evaluate(k, rec_d) for k in sample_kinetics(theta, cov, kin.T_ref, N_MC, seed=1)]
+    )
     mc.to_csv(processed_path(dataset, "monte_carlo_samples.csv"), index=False)
     fig, ax = plt.subplots(1, 2, figsize=(10, 3.5))
     ax[0].hist(mc.T_max, 30)
@@ -185,24 +233,58 @@ def main(dataset):
 
     ok = grid[grid.safe & (grid.XA_end >= C.TARGET_X)]
     ua_min = float(ok.UA_factor.min()) if len(ok) else None
-    min_ua = dict(UA_factor=ua_min, UA_W_K=None if ua_min is None else ua_min * UA0,
-                  at_grid_edge=ua_min == min(UA_FACTORS),
-                  note=("smallest UA on the grid at which some safe design meets the target; if at_grid_edge "
-                        "is true the real minimum is lower and this is only an upper bound"))
-    summary = dict(UA_scaled_W_K=UA0, min_UA_meeting_target=min_ua,
-                   recommended=dict(rec_d, UA_W_K=rec_d["UA_factor"] * UA0),
-                   recommended_meets_target=met,
-                   recommended_metrics={k: rec[k] for k in ["XA_end", "T_max", "MTSR_max", "margin_K", "S_max", "acc_max"]},
-                   worst_cooling_failure={c: worst[c][0] for c in worst},
-                   monte_carlo=dict(P_unsafe=float(1 - mc.safe.mean()),
-                                    T_max_p95=float(mc.T_max.quantile(0.95)),
-                                    MTSR_max_p95=float(mc.MTSR_max.quantile(0.95)),
-                                    XA_p05=float(mc.XA_end.quantile(0.05))),
-                   sensitivity=sens.to_dict("records"))
+    min_ua = dict(
+        UA_factor=ua_min,
+        UA_W_K=None if ua_min is None else ua_min * UA0,
+        at_grid_edge=ua_min == min(UA_FACTORS),
+        note=(
+            "smallest UA on the grid at which some safe design meets the target; if at_grid_edge "
+            "is true the real minimum is lower and this is only an upper bound"
+        ),
+    )
+    summary = dict(
+        UA_scaled_W_K=UA0,
+        min_UA_meeting_target=min_ua,
+        recommended=dict(rec_d, UA_W_K=rec_d["UA_factor"] * UA0),
+        recommended_meets_target=met,
+        recommended_metrics={
+            k: rec[k] for k in ["XA_end", "T_max", "MTSR_max", "margin_K", "S_max", "acc_max"]
+        },
+        worst_cooling_failure={c: worst[c][0] for c in worst},
+        monte_carlo=dict(
+            P_unsafe=float(1 - mc.safe.mean()),
+            T_max_p95=float(mc.T_max.quantile(0.95)),
+            MTSR_max_p95=float(mc.MTSR_max.quantile(0.95)),
+            XA_p05=float(mc.XA_end.quantile(0.05)),
+        ),
+        sensitivity=sens.to_dict("records"),
+    )
     save_json(summary, table_path(dataset, "part10_design_summary", "json"))
-    print(best[["UA_factor", "policy", "t_feed", "frac", "ratio", "Tc", "XA_end", "T_max", "MTSR_max", "margin_K"]]
-          .round(3).to_string(index=False))
-    print("Recommended:", {k: (round(v, 3) if isinstance(v, float) else v) for k, v in summary["recommended"].items()})
+    print(
+        best[
+            [
+                "UA_factor",
+                "policy",
+                "t_feed",
+                "frac",
+                "ratio",
+                "Tc",
+                "XA_end",
+                "T_max",
+                "MTSR_max",
+                "margin_K",
+            ]
+        ]
+        .round(3)
+        .to_string(index=False)
+    )
+    print(
+        "Recommended:",
+        {
+            k: (round(v, 3) if isinstance(v, float) else v)
+            for k, v in summary["recommended"].items()
+        },
+    )
     print(sens.round(3).to_string(index=False))
     print("Monte Carlo:", summary["monte_carlo"])
     return summary

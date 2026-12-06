@@ -36,15 +36,26 @@ def run(kin, t_feed, t_end=None, **kw):
 
 
 def failure_case(rx, kin, t_fail, trip):
-    """One cooling failure at t_fail (UA -> 0); trip = None keeps feeding, else the feed is cut at T >= trip."""
+    """One cooling failure at t_fail (UA -> 0); trip = None keeps feeding, else the feed is cut
+    at T >= trip."""
     df = simulate(rx.with_(t_fail=t_fail, T_trip=trip), kin, t_fail + 600.0, n=1500)
     after = df[df.t >= t_fail]
     T_fail = after["T"].iloc[0]
     i = after.dTdt.idxmax()
     hit = after.loc[after["T"] >= C.T_LIMIT, "t"]
-    return dict(t_fail=t_fail, T_at_fail=T_fail, MTSR_at_fail=after.MTSR.iloc[0], T_max=after["T"].max(),
-                dT_rise=after["T"].max() - T_fail, TMR_min=after.t[i] - t_fail, dTdt_max=after.dTdt[i],
-                t_to_limit_min=(hit.iloc[0] - t_fail) if len(hit) else np.nan), df
+    return (
+        dict(
+            t_fail=t_fail,
+            T_at_fail=T_fail,
+            MTSR_at_fail=after.MTSR.iloc[0],
+            T_max=after["T"].max(),
+            dT_rise=after["T"].max() - T_fail,
+            TMR_min=after.t[i] - t_fail,
+            dTdt_max=after.dTdt[i],
+            t_to_limit_min=(hit.iloc[0] - t_fail) if len(hit) else np.nan,
+        ),
+        df,
+    )
 
 
 def worst_failure(rx, kin, t_lo, t_hi, trip, n=30, n_refine=21):
@@ -69,8 +80,9 @@ def worst_failure(rx, kin, t_lo, t_hi, trip, n=30, n_refine=21):
 
 
 def cooling_failure_scan(rx, kin, t_end, n=30):
-    """UA -> 0 at t_fail; case 'no interlock' keeps feeding, case 'interlock' cuts the feed at T_TRIP.
-    Failure times from 0 to 30 min after the feed ends, refined around the worst time of each case."""
+    """UA -> 0 at t_fail; case 'no interlock' keeps feeding, case 'interlock' cuts the feed
+    at T_TRIP. Failure times from 0 to 30 min after the feed ends, refined around the worst
+    time of each case."""
     t_feed_end = max(b for _, b, _ in rx.feed)
     rows, worst = [], {}
     for case, trip in [("no interlock", None), ("high-T interlock", C.T_TRIP)]:
@@ -100,14 +112,17 @@ def main(dataset):
         not limiting in the scanned range: report None (not the scan edge) and say why."""
         if ok.all():
             i = scan.q.idxmax()
-            censored[name] = (f"not reached: passes at every scanned rate up to {scan.q[i]:.0f} L/min "
-                              f"(all B in {scan.t_feed[i]:.0f} min), where {col} = {scan[col][i] - 273.15:.1f} C "
-                              f"against the {bound - 273.15:.0f} C limit")
+            censored[name] = (
+                f"not reached: passes at every scanned rate up to {scan.q[i]:.0f} L/min "
+                f"(all B in {scan.t_feed[i]:.0f} min), where {col} = {scan[col][i] - 273.15:.1f} C "
+                f"against the {bound - 273.15:.0f} C limit"
+            )
             return None
         if not ok.any():
             return np.nan
-        # interpolate the crossing in ln q between the last passing and the first failing scan point,
-        # so the limit is not just the nearest grid point (the scan is 50 points over 1-400 min)
+        # interpolate the crossing in ln q between the last passing and the first failing scan
+        # point, so the limit is not just the nearest grid point
+        # (the scan is 50 points over 1-400 min)
         srt = scan.sort_values("q").reset_index(drop=True)
         okq = srt.q.isin(scan.loc[ok, "q"])
         i = int(np.flatnonzero(okq.to_numpy())[-1])
@@ -123,7 +138,9 @@ def main(dataset):
     lim["(c) Morbidelli-Varma peak"] = scan.q[i_mv] if 0 < i_mv < len(scan) - 1 else np.nan
     lim["design: (a) AND (b)"] = limit("design: (a) AND (b)", ok_a & ok_b, "MTSR_max", T_SAFE_FAIL)
     summary["max_safe_feed_rate_Lmin"] = lim
-    summary["max_safe_feed_min_time_min"] = {k: (None if v is None else full_V_B() / v) for k, v in lim.items()}
+    summary["max_safe_feed_min_time_min"] = {
+        k: (None if v is None else full_V_B() / v) for k, v in lim.items()
+    }
     summary["not_limiting_in_scan"] = censored
 
     fig, ax = plt.subplots(1, 2, figsize=(11, 4))
@@ -171,8 +188,10 @@ def main(dataset):
 
     # 3. runaway maps
     tf_grid = np.geomspace(10, 400, 22)
-    for name, values, kw, label in [("UA", np.linspace(0.25, 3.0, 16), "UA_factor", "UA / UA_scaled"),
-                                    ("Tc", np.linspace(283.15, 333.15, 16), "Tc", "coolant T (K)")]:
+    for name, values, kw, label in [
+        ("UA", np.linspace(0.25, 3.0, 16), "UA_factor", "UA / UA_scaled"),
+        ("Tc", np.linspace(283.15, 333.15, 16), "Tc", "coolant T (K)"),
+    ]:
         Tm = np.zeros((values.size, tf_grid.size))
         Ms = np.zeros_like(Tm)
         for i, v in enumerate(values):
@@ -182,7 +201,9 @@ def main(dataset):
         safe = (Tm <= T_SAFE_NORMAL) & (Ms <= T_SAFE_FAIL)
         qg = full_V_B() / tf_grid
         fig, a = plt.subplots(figsize=(6.5, 4.8))
-        a.contourf(qg, values, safe.astype(float), levels=[-0.5, 0.5, 1.5], colors=["#f4b6b6", "#bfe3c0"])
+        a.contourf(
+            qg, values, safe.astype(float), levels=[-0.5, 0.5, 1.5], colors=["#f4b6b6", "#bfe3c0"]
+        )
         cs = a.contour(qg, values, Tm, levels=np.arange(300, 480, 10), colors="k", linewidths=0.5)
         a.clabel(cs, fontsize=6, fmt="%.0f K")
         a.contour(qg, values, Tm, levels=[T_SAFE_NORMAL], colors="C0", linewidths=2)
@@ -194,8 +215,12 @@ def main(dataset):
                     "black: T_max contours", fontsize=8)
         fig.savefig(fig_path(dataset, f"fig{8 if name == 'UA' else 9:02d}_runaway_map_q_vs_{name}"))
         plt.close(fig)
-        pd.DataFrame(Tm, index=values, columns=qg).to_csv(processed_path(dataset, f"runaway_map_Tmax_q_vs_{name}.csv"))
-        pd.DataFrame(Ms, index=values, columns=qg).to_csv(processed_path(dataset, f"runaway_map_MTSR_q_vs_{name}.csv"))
+        pd.DataFrame(Tm, index=values, columns=qg).to_csv(
+            processed_path(dataset, f"runaway_map_Tmax_q_vs_{name}.csv")
+        )
+        pd.DataFrame(Ms, index=values, columns=qg).to_csv(
+            processed_path(dataset, f"runaway_map_MTSR_q_vs_{name}.csv")
+        )
 
     save_json(summary, table_path(dataset, "part9_safety_summary", "json"))
     print(pd.Series(lim, name="max safe q (L/min)").to_string())

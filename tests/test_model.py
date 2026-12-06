@@ -47,7 +47,8 @@ def test_adiabatic_energy_identity(name):
 
 @pytest.mark.parametrize("name", CASES)
 def test_isothermal_matches_analytic_second_order(name):
-    """After the feed stops at constant T and V with C_A = C_B, 1/C_A rises linearly with slope k."""
+    """After the feed stops at constant T and V with C_A = C_B, 1/C_A rises linearly with
+    slope k."""
     rx = CASES[name].with_(isothermal=True)
     df = simulate(rx, KIN, t_end(rx), n=400)
     post = df[df.t >= max(b for _, b, _ in rx.feed)]

@@ -7,9 +7,12 @@ prediction band from parameter uncertainty (Monte Carlo on the fitted covariance
 
 Blind test of a new bench run (pre-registered prediction, scored before the run is fitted):
 
-    python src/model_validation.py --predict R4 --T0 338.15 --q 0.08 --t_feed 12.5 --Tc 338.15 --t_final 150
-    python src/model_validation.py --score R4        # after the data file is in data/raw/ and runs.csv
+    python src/model_validation.py --predict R4 --T0 338.15 --q 0.08 --t_feed 12.5 \
+        --Tc 338.15 --t_final 150
+    # after the data file is in data/raw/ and runs.csv:
+    python src/model_validation.py --score R4
 """
+
 import argparse
 import json
 
@@ -18,8 +21,17 @@ import numpy as np
 import pandas as pd
 
 import config as C
-from common import (bench_reactor, fig_path, kin_from_theta, load_fit, load_runs, mark_feed, sample_kinetics,
-                    save_json, table_path)
+from common import (
+    bench_reactor,
+    fig_path,
+    kin_from_theta,
+    load_fit,
+    load_runs,
+    mark_feed,
+    sample_kinetics,
+    save_json,
+    table_path,
+)
 from semi_batch_model import simulate
 
 N_MC = 200
@@ -59,15 +71,23 @@ def main(dataset):
         rows.append(dict(run=run["run_id"], variable="t(T_max)", units="min",
                          RMSE=np.nan, bias=sim["t"][i_m] - d["t"][i_d], max_abs_error=np.nan))
 
-        band = np.array([simulate(rx, k, d["t"].max(), t_eval=sim["t"].to_numpy())[["CA", "CB", "CC", "T"]].to_numpy()
-                         for k in samples])
+        band = np.array(
+            [
+                simulate(rx, k, d["t"].max(), t_eval=sim["t"].to_numpy())[
+                    ["CA", "CB", "CC", "T"]
+                ].to_numpy()
+                for k in samples
+            ]
+        )
         lo, hi = np.percentile(band, 2.5, axis=0), np.percentile(band, 97.5, axis=0)
         fig, (a, b) = plt.subplots(1, 2, figsize=(10, 3.8))
         for j, (v, c) in enumerate(zip(["CA", "CB", "CC"], ["C0", "C1", "C2"])):
             a.fill_between(sim["t"], lo[:, j], hi[:, j], color=c, alpha=0.2)
             a.plot(sim["t"], sim[v], color=c, label=f"{v} model")
             a.plot(d["t"], d[v], "o", ms=3, color=c, label=f"{v} data")
-        b.fill_between(sim["t"], lo[:, 3], hi[:, 3], color="C3", alpha=0.2, label="95 % parameter band")
+        b.fill_between(
+            sim["t"], lo[:, 3], hi[:, 3], color="C3", alpha=0.2, label="95 % parameter band"
+        )
         b.plot(sim["t"], sim["T"], color="C3", label="model")
         b.plot(d["t"], d["T"], "o", ms=3, color="C3", label="data")
         for ax in (a, b):
@@ -94,9 +114,9 @@ CRITERIA = dict(rmse_over_sigma_max=1.5, abs_bias_over_sigma_max=0.5, peak_error
 
 
 def predict(dataset, run_id, cond, n_points=150):
-    """Freeze the current fit's prediction of a run that has not been done yet. Writes the trajectory
-    (mean and 95 % parameter band) and a JSON with the parameters, covariance, noise levels and pass
-    criteria used, so the score can be computed later without refitting."""
+    """Freeze the current fit's prediction of a run that has not been done yet. Writes the
+    trajectory (mean and 95 % parameter band) and a JSON with the parameters, covariance, noise
+    levels and pass criteria used, so the score can be computed later without refitting."""
     kin, theta, cov, fit = load_fit(dataset)
     rx = bench_reactor(cond)
     t = np.linspace(0.0, cond["t_final"], n_points)
@@ -111,13 +131,24 @@ def predict(dataset, run_id, cond, n_points=150):
     out["XA_pred"] = sim["XA"].to_numpy()
     out.to_csv(table_path(dataset, f"part5_{run_id}_blind_prediction"), index=False)
     i = int(sim["T"].idxmax())
-    summary = dict(run_id=run_id, conditions=cond, fitted_on=fit["runs"], T_ref=fit["T_ref"],
-                   theta=list(map(float, theta)), cov_theta=np.asarray(cov).tolist(), noise_sigma=fit["noise_sigma"],
-                   predicted=dict(T_peak_K=float(sim["T"][i]), t_peak_min=float(sim["t"][i]),
-                                  T_peak_lo95_K=float(np.percentile(band[:, :, 3].max(axis=1), 2.5)),
-                                  T_peak_hi95_K=float(np.percentile(band[:, :, 3].max(axis=1), 97.5)),
-                                  XA_end=float(sim["XA"].iloc[-1]), CC_end_molL=float(sim["CC"].iloc[-1])),
-                   criteria=CRITERIA)
+    summary = dict(
+        run_id=run_id,
+        conditions=cond,
+        fitted_on=fit["runs"],
+        T_ref=fit["T_ref"],
+        theta=list(map(float, theta)),
+        cov_theta=np.asarray(cov).tolist(),
+        noise_sigma=fit["noise_sigma"],
+        predicted=dict(
+            T_peak_K=float(sim["T"][i]),
+            t_peak_min=float(sim["t"][i]),
+            T_peak_lo95_K=float(np.percentile(band[:, :, 3].max(axis=1), 2.5)),
+            T_peak_hi95_K=float(np.percentile(band[:, :, 3].max(axis=1), 97.5)),
+            XA_end=float(sim["XA"].iloc[-1]),
+            CC_end_molL=float(sim["CC"].iloc[-1]),
+        ),
+        criteria=CRITERIA,
+    )
     save_json(summary, table_path(dataset, f"part5_{run_id}_blind_prediction", "json"))
     print(json.dumps(summary["predicted"], indent=1))
     return summary
@@ -132,7 +163,10 @@ def score(dataset, run_id):
     pred = json.loads(pf.read_text())
     runs = [r for r in load_runs(dataset) if r["run_id"] == run_id]
     if not runs:
-        print(f"No data for {run_id} yet: add the file to data/raw/ and the row to data/experiments/runs.csv.")
+        print(
+            f"No data for {run_id} yet: add the file to data/raw/ and the row to "
+            "data/experiments/runs.csv."
+        )
         return None
     run, crit, sig = runs[0], pred["criteria"], pred["noise_sigma"]
     theta = np.array(pred["theta"])
@@ -143,22 +177,57 @@ def score(dataset, run_id):
     for v, unit in VARS:
         e = sim[v].to_numpy() - d[v].to_numpy()
         rmse, bias = float(np.sqrt(np.mean(e ** 2))), float(e.mean())
-        rows.append(dict(check=f"{v}: RMSE / noise", value=rmse / sig[v], limit=crit["rmse_over_sigma_max"],
-                         passed=rmse / sig[v] <= crit["rmse_over_sigma_max"], detail=f"RMSE {rmse:.4g} {unit}"))
-        rows.append(dict(check=f"{v}: |bias| / noise", value=abs(bias) / sig[v], limit=crit["abs_bias_over_sigma_max"],
-                         passed=abs(bias) / sig[v] <= crit["abs_bias_over_sigma_max"], detail=f"bias {bias:+.4g} {unit}"))
+        rows.append(
+            dict(
+                check=f"{v}: RMSE / noise",
+                value=rmse / sig[v],
+                limit=crit["rmse_over_sigma_max"],
+                passed=rmse / sig[v] <= crit["rmse_over_sigma_max"],
+                detail=f"RMSE {rmse:.4g} {unit}",
+            )
+        )
+        rows.append(
+            dict(
+                check=f"{v}: |bias| / noise",
+                value=abs(bias) / sig[v],
+                limit=crit["abs_bias_over_sigma_max"],
+                passed=abs(bias) / sig[v] <= crit["abs_bias_over_sigma_max"],
+                detail=f"bias {bias:+.4g} {unit}",
+            )
+        )
     peak_err = float(d["T"].max() - pred["predicted"]["T_peak_K"])
-    rows.append(dict(check="peak temperature error (K)", value=abs(peak_err), limit=crit["peak_error_K_max"],
-                     passed=abs(peak_err) <= crit["peak_error_K_max"],
-                     detail=f"measured {d['T'].max() - 273.15:.2f} C, predicted {pred['predicted']['T_peak_K'] - 273.15:.2f} C"))
-    from parameter_estimation import per_run_k        # same Arrhenius check as Part 6, frozen parameters
+    rows.append(
+        dict(
+            check="peak temperature error (K)",
+            value=abs(peak_err),
+            limit=crit["peak_error_K_max"],
+            passed=abs(peak_err) <= crit["peak_error_K_max"],
+            detail=f"measured {d['T'].max() - 273.15:.2f} C, predicted "
+                   f"{pred['predicted']['T_peak_K'] - 273.15:.2f} C",
+        )
+    )
+    from parameter_estimation import per_run_k  # same Arrhenius check as Part 6, frozen parameters
+
     res = dict(theta=theta, cov=np.array(pred["cov_theta"]), T_ref=pred["T_ref"], sig=sig)
     k = per_run_k([run], res).iloc[0]
-    rows.append(dict(check="k (run alone) / k (frozen line)", value=abs(k.ratio_run_to_global - 1),
-                     limit=crit["k_ratio_tolerance"], passed=abs(k.ratio_run_to_global - 1) <= crit["k_ratio_tolerance"],
-                     detail=f"ratio {k.ratio_run_to_global:.4f} at mean T {k.T_mean_K - 273.15:.1f} C"))
-    rows.append(dict(check="Arrhenius |z|", value=abs(k.z), limit=crit["abs_z_max"], passed=abs(k.z) <= crit["abs_z_max"],
-                     detail=f"z {k.z:+.2f}"))
+    rows.append(
+        dict(
+            check="k (run alone) / k (frozen line)",
+            value=abs(k.ratio_run_to_global - 1),
+            limit=crit["k_ratio_tolerance"],
+            passed=abs(k.ratio_run_to_global - 1) <= crit["k_ratio_tolerance"],
+            detail=f"ratio {k.ratio_run_to_global:.4f} at mean T {k.T_mean_K - 273.15:.1f} C",
+        )
+    )
+    rows.append(
+        dict(
+            check="Arrhenius |z|",
+            value=abs(k.z),
+            limit=crit["abs_z_max"],
+            passed=abs(k.z) <= crit["abs_z_max"],
+            detail=f"z {k.z:+.2f}",
+        )
+    )
     table = pd.DataFrame(rows)
     table.to_csv(table_path(dataset, f"part7_{run_id}_blind_score"), index=False)
     print(table.to_string(index=False, float_format=lambda x: f"{x:.3g}"))
@@ -170,7 +239,9 @@ def score(dataset, run_id):
     for v, c in zip(["CA", "CB", "CC"], ["C0", "C1", "C2"]):
         a.plot(band.time_min, band[f"{v}_pred"], color=c, label=f"{v} predicted")
         a.plot(d["t"], d[v], "o", ms=3, color=c, label=f"{v} measured")
-    b.fill_between(band.time_min, band.T_lo95, band.T_hi95, color="C3", alpha=0.2, label="95 % parameter band")
+    b.fill_between(
+        band.time_min, band.T_lo95, band.T_hi95, color="C3", alpha=0.2, label="95 % parameter band"
+    )
     b.plot(band.time_min, band.T_pred, color="C3", label="predicted")
     b.plot(d["t"], d["T"], "o", ms=3, color="C3", label="measured")
     for ax in (a, b):
@@ -180,7 +251,9 @@ def score(dataset, run_id):
     b.set_ylabel("T (K)")
     a.legend(fontsize=7, ncol=2)
     b.legend(fontsize=7)
-    fig.suptitle(f"{run_id} blind test: prediction frozen from the fit on {', '.join(pred['fitted_on'])}")
+    fig.suptitle(
+        f"{run_id} blind test: prediction frozen from the fit on {', '.join(pred['fitted_on'])}"
+    )
     fig.savefig(fig_path(dataset, f"fig16_{run_id}_blind_test"))
     plt.close(fig)
     return table
@@ -189,7 +262,9 @@ def score(dataset, run_id):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--dataset", default="real", choices=["real", "synthetic"])
-    ap.add_argument("--predict", help="run id to predict blind (needs --T0 --q --t_feed --Tc --t_final)")
+    ap.add_argument(
+        "--predict", help="run id to predict blind (needs --T0 --q --t_feed --Tc --t_final)"
+    )
     ap.add_argument("--score", help="run id to score against its frozen prediction")
     for name in ["T0", "q", "t_feed", "Tc", "t_final"]:
         ap.add_argument(f"--{name}", type=float)
@@ -197,8 +272,12 @@ if __name__ == "__main__":
     ap.add_argument("--n_points", type=int, default=150)
     a = ap.parse_args()
     if a.predict:
-        predict(a.dataset, a.predict, dict(T0=a.T0, q=a.q, t_feed=a.t_feed, Tc=a.Tc, t_final=a.t_final, T_feed=a.T_feed),
-                a.n_points)
+        predict(
+            a.dataset,
+            a.predict,
+            dict(T0=a.T0, q=a.q, t_feed=a.t_feed, Tc=a.Tc, t_final=a.t_final, T_feed=a.T_feed),
+            a.n_points,
+        )
     elif a.score:
         score(a.dataset, a.score)
     else:

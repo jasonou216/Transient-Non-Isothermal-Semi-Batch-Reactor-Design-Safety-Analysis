@@ -107,12 +107,16 @@ def load_fit(dataset):
     if not p.exists():
         raise FileNotFoundError(f"No fit for '{dataset}' yet - run parameter_estimation.py first.")
     d = json.loads(p.read_text())
-    kin = Kinetics(k_ref=d["k_ref"], Ea=d["Ea_kJmol"] * 1e3, dH=d["dH_kJmol"] * 1e3, T_ref=d["T_ref"])
+    kin = Kinetics(
+        k_ref=d["k_ref"], Ea=d["Ea_kJmol"] * 1e3, dH=d["dH_kJmol"] * 1e3, T_ref=d["T_ref"]
+    )
     return kin, np.array(d["theta"]), np.array(d["cov_theta"]), d
 
 
 def kin_from_theta(theta, T_ref):
-    return Kinetics(k_ref=float(np.exp(theta[0])), Ea=theta[1] * 1e3, dH=theta[2] * 1e3, T_ref=T_ref)
+    return Kinetics(
+        k_ref=float(np.exp(theta[0])), Ea=theta[1] * 1e3, dH=theta[2] * 1e3, T_ref=T_ref
+    )
 
 
 def sample_kinetics(theta, cov, T_ref, n, seed=0):

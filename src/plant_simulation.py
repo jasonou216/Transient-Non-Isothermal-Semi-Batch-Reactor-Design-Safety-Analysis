@@ -12,8 +12,17 @@ import matplotlib.pyplot as plt
 import pandas as pd
 
 import config as C
-from common import (bench_reactor, fig_path, full_reactor, full_V_B, load_fit, mark_feed, processed_path,
-                    save_json, table_path)
+from common import (
+    bench_reactor,
+    fig_path,
+    full_reactor,
+    full_V_B,
+    load_fit,
+    mark_feed,
+    processed_path,
+    save_json,
+    table_path,
+)
 from semi_batch_model import metrics, simulate
 
 
@@ -24,17 +33,34 @@ def main(dataset):
     df = simulate(rx, kin, C.BATCH_TIME, n=1200)
     m = metrics(df)
     V_final = rx.V0 + full_V_B()
-    bench = bench_reactor(dict(T0=n["T0"], Tc=n["Tc"], t_feed=n["t_feed"],
-                               q=C.FULL["B_to_A"] * C.BENCH["CA0"] * C.BENCH["V0"] / C.BENCH["CBf"] / n["t_feed"]))
+    bench = bench_reactor(
+        dict(
+            T0=n["T0"],
+            Tc=n["Tc"],
+            t_feed=n["t_feed"],
+            q=C.FULL["B_to_A"] * C.BENCH["CA0"] * C.BENCH["V0"] / C.BENCH["CBf"] / n["t_feed"],
+        )
+    )
     db = simulate(bench, kin, C.BATCH_TIME, n=1200)
     mb = metrics(db)
-    summary = dict(case=dict(n, UA_W_K=rx.UA, V0_L=rx.V0, V_final_L=V_final, q_Lmin=rx.feed[0][2],
-                             batch_time_min=C.BATCH_TIME),
-                   full_scale=m, bench_same_schedule=mb,
-                   UA_per_V_bench_W_KL=bench.UA / (bench.V0 + bench.feed[0][2] * n["t_feed"]),
-                   UA_per_V_full_W_KL=rx.UA / V_final,
-                   XA_at_feed_stop=float(df.loc[df.t <= n["t_feed"], "XA"].iloc[-1]),
-                   t_to_target_X_min=float(df.loc[df.XA >= C.TARGET_X, "t"].min()) if (df.XA >= C.TARGET_X).any() else None)
+    summary = dict(
+        case=dict(
+            n,
+            UA_W_K=rx.UA,
+            V0_L=rx.V0,
+            V_final_L=V_final,
+            q_Lmin=rx.feed[0][2],
+            batch_time_min=C.BATCH_TIME,
+        ),
+        full_scale=m,
+        bench_same_schedule=mb,
+        UA_per_V_bench_W_KL=bench.UA / (bench.V0 + bench.feed[0][2] * n["t_feed"]),
+        UA_per_V_full_W_KL=rx.UA / V_final,
+        XA_at_feed_stop=float(df.loc[df.t <= n["t_feed"], "XA"].iloc[-1]),
+        t_to_target_X_min=(
+            float(df.loc[df.XA >= C.TARGET_X, "t"].min()) if (df.XA >= C.TARGET_X).any() else None
+        ),
+    )
     save_json(summary, table_path(dataset, "part8_nominal_summary", "json"))
     df.to_csv(processed_path(dataset, "plant_nominal_profiles.csv"), index=False)
 
@@ -66,7 +92,11 @@ def main(dataset):
 
     fig, a = plt.subplots(figsize=(6, 4))
     a.plot(db.t, db["T"], label=f"bench 3 L (UA/V = {summary['UA_per_V_bench_W_KL']:.2f} W/K/L)")
-    a.plot(df.t, df["T"], label=f"plant {V_final:.0f} L (UA/V = {summary['UA_per_V_full_W_KL']:.2f} W/K/L)")
+    a.plot(
+        df.t,
+        df["T"],
+        label=f"plant {V_final:.0f} L (UA/V = {summary['UA_per_V_full_W_KL']:.2f} W/K/L)",
+    )
     a.set_xlabel("t (min)")
     a.set_ylabel("T (K)")
     a.set_title("Same feed schedule, bench vs plant")
@@ -74,7 +104,10 @@ def main(dataset):
     fig.savefig(fig_path(dataset, "fig05_bench_vs_plant"))
     plt.close(fig)
     print(pd.DataFrame({"full scale": m, "bench, same schedule": mb}).round(3).to_string())
-    print(f"X_A at feed stop {summary['XA_at_feed_stop']:.3f}; time to X={C.TARGET_X}: {summary['t_to_target_X_min']}")
+    print(
+        f"X_A at feed stop {summary['XA_at_feed_stop']:.3f}; time to X={C.TARGET_X}: "
+        f"{summary['t_to_target_X_min']}"
+    )
     return summary
 
 

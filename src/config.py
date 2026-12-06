@@ -16,10 +16,18 @@ ROOT = Path(__file__).resolve().parents[1]
 #   results     report-ready figures/ and tables/
 _SYN = ROOT / "data" / "synthetic"
 DATASETS = {
-    "real": dict(raw=ROOT / "data" / "raw", experiments=ROOT / "data" / "experiments",
-                 processed=ROOT / "data" / "processed", results=ROOT / "results"),
-    "synthetic": dict(raw=_SYN / "raw", experiments=_SYN / "experiments",
-                      processed=_SYN / "processed", results=ROOT / "results" / "synthetic_selftest"),
+    "real": dict(
+        raw=ROOT / "data" / "raw",
+        experiments=ROOT / "data" / "experiments",
+        processed=ROOT / "data" / "processed",
+        results=ROOT / "results",
+    ),
+    "synthetic": dict(
+        raw=_SYN / "raw",
+        experiments=_SYN / "experiments",
+        processed=_SYN / "processed",
+        results=ROOT / "results" / "synthetic_selftest",
+    ),
 }
 
 R = 8.314  # J/(mol K)
@@ -64,8 +72,9 @@ NOMINAL = dict(      # Part A nominal full-scale case.  DECISION
     UA_factor=1.0,   # x ua_scaled()
 )
 BATCH_TIME = 240.0   # min, fixed batch time for the conversion objective.  DECISION
-TARGET_X = 0.92      # target conversion of A at BATCH_TIME.  DECISION D2 (28 Nov local): 92 % chosen over 95 %
-                     #    for operating robustness: 9.2 K alarm-to-trip room vs 2.7 K, 0 % vs 3.5 % below target.
+TARGET_X = 0.92      # target conversion of A at BATCH_TIME.  DECISION D2 (28 Nov local):
+                     #    92 % chosen over 95 % for operating robustness: 9.2 K alarm-to-trip
+                     #    room vs 2.7 K, 0 % vs 3.5 % below target.
 
 # ---------------------------------------------------------------------------
 # Safety criterion (Part C).  DECISION - state these explicitly in the report.
@@ -78,13 +87,15 @@ TARGET_X = 0.92      # target conversion of A at BATCH_TIME.  DECISION D2 (28 No
 # ---------------------------------------------------------------------------
 MARGIN_NORMAL = 15.0   # K
 MARGIN_FAILURE = 5.0   # K
-T_TRIP = 353.15        # K (80 C), high-temperature trip that cuts the B feed.  DECISION D1 (27 Nov local):
-                       #    worst cooling-failure peak stays well below 95 C, clear of the 85 C region.
-                       #    Action: automatic B-feed isolation, the only protection credited in the
-                       #    safety calculation (operator action, cooling restoration, dump, quench: not credited).
-T_ALARM = 348.15       # K (75 C), high-temperature alarm.  DECISION D1 (28 Nov local): 9.2 K above the
-                       #    92 % design's normal peak (fewer nuisance alarms), 5 K below the trip
-                       #    (about 12.5 min of operator time at 0.40 K/min).
+T_TRIP = 353.15        # K (80 C), high-temperature trip that cuts the B feed.
+                       #    DECISION D1 (27 Nov local): worst cooling-failure peak stays well
+                       #    below 95 C, clear of the 85 C region.
+                       #    Action: automatic B-feed isolation, the only protection credited in
+                       #    the safety calculation (operator action, cooling restoration, dump,
+                       #    quench: not credited).
+T_ALARM = 348.15       # K (75 C), high-temperature alarm.  DECISION D1 (28 Nov local): 9.2 K
+                       #    above the 92 % design's normal peak (fewer nuisance alarms), 5 K below
+                       #    the trip (about 12.5 min of operator time at 0.40 K/min).
 
 # DECISION D4 (27 Nov local): design at the jacket that would be installed (ua_scaled(), 672 W/K),
 # then the largest margin. "smallest" restores the earlier rule (smallest UA reaching the target).
@@ -98,7 +109,15 @@ STOP_REL_CI = 5.0            # %, stop if every parameter's 95 % CI is within +/
 STOP_MIN_GAIN = 0.10         # stop if the best candidate cuts the SE of the least certain
                              #    parameter by less than this fraction
 STOP_S2_RANGE = (0.8, 1.25)
-FIT_MILESTONES = [1, 3]      # number of runs at each refit, as the campaign was run: Fit 1 after Run 1,
-                             #    Fit 2 after the Run 2 + 3 pair (part5_fit_history.csv)  # fit adequacy prerequisite: s^2 (weighted residual variance)
+FIT_MILESTONES = [1, 3]      # number of runs at each refit, as the campaign was run: Fit 1 after
+                             #    Run 1, Fit 2 after the Run 2 + 3 pair (part5_fit_history.csv)
+                             #    fit adequacy prerequisite: s^2 (weighted residual variance)
+
+# Parameter robustness checks (Part 6): leave-one-run-out refits and a residual bootstrap.
+# Method settings, not design values: they do not change any fitted parameter or conclusion.
+BOOT_N = 500        # bootstrap refits (each about 0.5 s)
+BOOT_BLOCK = 10     # samples per resampled residual block; keeps the autocorrelation between
+                    #    neighbouring samples
+BOOT_SEED = 421     # fixed seed so the bootstrap table is reproducible
 
 FIG_DPI = 200

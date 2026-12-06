@@ -50,8 +50,16 @@ def main():
     print("Synthetic experiments:")
     write(RUNS, "runs.csv", rng)
     write(VALIDATION, "validation_runs.csv", rng)
-    save_json(dict(k_ref=TRUE.k_ref, Ea_kJmol=TRUE.Ea / 1e3, dH_kJmol=TRUE.dH / 1e3,
-                   T_ref=TRUE.T_ref, noise=NOISE), C.DATASETS["synthetic"]["experiments"] / "TRUE_PARAMS.json")
+    save_json(
+        dict(
+            k_ref=TRUE.k_ref,
+            Ea_kJmol=TRUE.Ea / 1e3,
+            dH_kJmol=TRUE.dH / 1e3,
+            T_ref=TRUE.T_ref,
+            noise=NOISE,
+        ),
+        C.DATASETS["synthetic"]["experiments"] / "TRUE_PARAMS.json",
+    )
 
 
 if __name__ == "__main__":

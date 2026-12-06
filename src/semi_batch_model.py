@@ -98,7 +98,9 @@ def _rhs(t, y, rx, kin, cut):
     if rx.isothermal:
         dT = 0.0
     else:
-        dT = (q * rx.rhocp * (rx.T_feed - T) - kin.dH * rV + UA * 60.0 * (rx.Tc - T)) / (rx.rhocp * V)
+        dT = (q * rx.rhocp * (rx.T_feed - T) - kin.dH * rV + UA * 60.0 * (rx.Tc - T)) / (
+            rx.rhocp * V
+        )
     return [q, -rV, q * rx.CBf - rV, rV, dT]
 
 

@@ -32,8 +32,19 @@ def main(dataset):
     for t in (10.0, 100.0):
         s = at(df, t)
         Vfed = q * min(s.t, tf)
-        rows.append(dict(t=s.t, V=s.V, NA=s.NA, NB=s.NB, NC=s.NC, NA_plus_NC=s.NA + s.NC,
-                         B_fed=C.BENCH["CBf"] * Vfed, NB_plus_NC=s.NB + s.NC, V0_plus_Vfed=rx.V0 + Vfed))
+        rows.append(
+            dict(
+                t=s.t,
+                V=s.V,
+                NA=s.NA,
+                NB=s.NB,
+                NC=s.NC,
+                NA_plus_NC=s.NA + s.NC,
+                B_fed=C.BENCH["CBf"] * Vfed,
+                NB_plus_NC=s.NB + s.NC,
+                V0_plus_Vfed=rx.V0 + Vfed,
+            )
+        )
     Vfed_all = np.array([q * min(t, tf) for t in df.t])
     e = (df.NA + df.NC - rx.NA0).abs() / rx.NA0
     ex["check1"] = dict(examples=rows, n_points=len(df), eps_A=e.max(), t_at_max=df.t[e.idxmax()],
@@ -92,7 +103,9 @@ def main(dataset):
         y = dict(V=y["V"] + qq * dt, NA=y["NA"] - rV * dt, NB=y["NB"] + (qq * b["CBf"] - rV) * dt,
                  NC=y["NC"] + rV * dt, T=y["T"] + dTdt * dt)
     steps.append(dict(t=2 * dt, **y))
-    ex["check6"] = dict(dt=dt, steps=steps, convergence={"0.5": 0.0267, "0.25": 0.0132, "0.1": 0.0052})
+    ex["check6"] = dict(
+        dt=dt, steps=steps, convergence={"0.5": 0.0267, "0.25": 0.0132, "0.1": 0.0052}
+    )
 
     save_json(ex, table_path(dataset, "appendixE_worked_examples", "json"))
     print(json.dumps(ex, indent=1, default=float))
