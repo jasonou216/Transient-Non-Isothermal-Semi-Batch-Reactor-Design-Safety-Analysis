@@ -17,7 +17,7 @@ in. The work answers four questions:
 4. **Design (Parts 10–12).** Which feed policy, coolant temperature and jacket UA reach the target
    conversion safely, and how robust is that choice to uncertain parameters?
 
-## Status (Dec 1)
+## Status
 
 | Stage | State |
 |---|---|
@@ -27,7 +27,7 @@ in. The work answers four questions:
 | Parameter fit | Fit 3 (Runs 1–4). |
 | Validation run | Received 2 Dec (V1). Predicted with the submitted Fit 3 parameters, no retuning: RMSE/noise 0.61 to 1.31, abs(bias)/noise at most 0.08, peak error −0.25 K (`results/tables/part7_validation_errors.csv`). |
 | Plant, safety and design results | Fit 3. Decided: 92 % in 240 min, installed 672 W/K jacket, 75 °C alarm, 80 °C feed trip. |
-| Report | In progress. |
+| Report | Complete. The submitted report is in `report/`. |
 
 ### Current results (Fit 3, Runs 1–4)
 
@@ -79,22 +79,24 @@ Every figure and table, with a caption and the report section it belongs to, is 
 │
 ├── results/
 │   ├── README.md               index: every figure and table with caption and report part
-│   ├── figures/                fig01 ... fig12, numbered in report order
-│   ├── tables/                 part4_ ... part11_ CSV/JSON tables, named by report part
+│   ├── figures/                fig01 ... fig16 (fig13 to fig16 are supporting figures)
+│   ├── ENCH421_Results_Pack.docx  every figure and table in one Word document
+│   ├── tables/                 part4_ ... part11_ CSV/JSON tables, named by report part, and the Excel workbook
 │   └── synthetic_selftest/     the same outputs for the synthetic data (not for the report)
 │
 ├── tests/                      pytest checks (conservation, analytic limits, data layout)
 │
+├── scripts/
+│   └── r4_prediction_view.py   redraws the frozen Run 4 prediction (fig16_R4_prediction); run on its own
+│
 ├── report/
 │   ├── ENCH421_Final_Report.pdf  final submission (added at the end)
-│   └── drafts/                 report skeleton and section drafts
+│   └── drafts/                 Part 4, Part 5 and Appendix E as drafted in Markdown
 │
 └── docs/
     ├── model_equations.md      every equation the code solves, with the function that computes it
     ├── design_decisions.md     every decision, its value, the reason, and when to revisit
-    ├── project_plan.md         schedule and pipeline diagram
-    ├── project_brief/          assignment statement, bench parameters, rubric
-    └── references/             course tutorial and computational lab handouts
+    └── predictions.md          predictions written down before each result was seen
 ```
 
 ## The model in one screen

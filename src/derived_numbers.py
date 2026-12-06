@@ -2,7 +2,7 @@
 
 Each value here was previously interpolated by hand or computed in a one-off check. This
 module computes them with the same model and saves them, so every number in the report
-cites a results file (CLAUDE.md section 6). No new analysis: same model, same criteria.
+cites a results file. No new analysis: same model, same criteria.
 
     results/tables/report_derived_numbers.json
 

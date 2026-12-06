@@ -3,8 +3,9 @@ Reads only: the frozen prediction files, the Fit 2 parameters stored inside them
 Never reads the Run 4 data file."""
 import json
 import sys
+from pathlib import Path
 
-sys.path.insert(0, "/home/user/transient-non-isothermal-semi-batch-reactor-design-safety-analysis/src")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -85,6 +86,7 @@ lnk, se = ln_k_at(dict(theta=theta, cov=cov, T_ref=T_ref), T)
 a.plot(T - K, lnk, color="C0", label="Fit 2 Arrhenius line (95 % band)")
 a.fill_between(T - K, lnk - 1.96 * se, lnk + 1.96 * se, color="C0", alpha=0.25)
 pk = pd.read_csv(table_path("real", "part6_per_run_k"))
+pk = pk[pk.run.isin(pred["fitted_on"])]      # R1-R3 only: the figure shows what was known before Run 4
 a.plot(pk.T_mean_K - K, np.log(pk.k_run), "ko", label="R1 to R3, each fitted alone")
 for _, r in pk.iterrows():
     a.annotate(r.run, (r.T_mean_K - K, np.log(r.k_run)), textcoords="offset points", xytext=(5, -10), fontsize=8)

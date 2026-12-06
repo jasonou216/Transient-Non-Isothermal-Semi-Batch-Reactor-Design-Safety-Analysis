@@ -240,6 +240,12 @@ Drive to open it as a Google Sheet.
 
 ### Step 11 (optional): results pack (all figures and tables in one document)
 
+This step needs one extra package, which the analysis itself does not use:
+
+```bash
+pip install python-docx
+```
+
 ```bash
 python src/results_pack.py
 ```

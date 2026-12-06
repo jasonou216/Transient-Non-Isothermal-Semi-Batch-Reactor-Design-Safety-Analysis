@@ -323,8 +323,54 @@ def main():
         "Table J. Arrhenius check: k fitted to each run alone (E_a and dH held at the global fit).",
         "results/tables/part6_per_run_k.csv",
     )
-    for s in ["fig01_fit_runs", "fig02_fit_residuals", "fig13_arrhenius", "fig14_parameter_history",
-              "fig15_kinetics_along_runs"]:
+    loo = pd.read_csv(TAB / "part6_leave_one_run_out.csv")
+    cols = {
+        "left_out": "run left out",
+        "k_shift_pct": "k shift (%)",
+        "Ea_kJmol": "E_a (kJ/mol)",
+        "dH_kJmol": "dH (kJ/mol)",
+        "CA_rmse_over_sigma": "C_A RMSE/σ",
+        "CB_rmse_over_sigma": "C_B RMSE/σ",
+        "CC_rmse_over_sigma": "C_C RMSE/σ",
+        "T_rmse_over_sigma": "T RMSE/σ",
+        "T_peak_error_K": "peak T error (K)",
+    }
+    table(
+        doc,
+        loo[list(cols)].rename(columns=cols),
+        "Table K. Leave-one-run-out: refit without each run, then predict the run left out "
+        "(errors in units of the full-fit noise σ).",
+        "results/tables/part6_leave_one_run_out.csv",
+        fmt="{:.3f}",
+    )
+    bt = pd.read_csv(TAB / "part6_bootstrap.csv")
+    bt = bt.assign(
+        linear_ci=[f"{a:.4g} to {b:.4g}" for a, b in zip(bt.linear_ci95_low, bt.linear_ci95_high)],
+        boot_ci=[f"{a:.4g} to {b:.4g}" for a, b in zip(bt.boot_ci95_low, bt.boot_ci95_high)],
+    )
+    bt_cols = {
+        "parameter": "parameter",
+        "units": "units",
+        "estimate": "estimate",
+        "linear_ci": "linearised 95 % CI",
+        "boot_ci": "bootstrap 95 % CI",
+        "se_ratio_boot_to_linear": "SE ratio (boot/linear)",
+        "n_converged": "refits converged",
+    }
+    table(
+        doc,
+        bt[list(bt_cols)].rename(columns=bt_cols),
+        f"Table L. Moving-block residual bootstrap ({C.BOOT_N} refits, blocks of "
+        f"{C.BOOT_BLOCK} samples) against the linearised 95 % CIs.",
+        "results/tables/part6_bootstrap.csv",
+    )
+    for s in [
+        "fig01_fit_runs",
+        "fig02_fit_residuals",
+        "fig13_arrhenius",
+        "fig14_parameter_history",
+        "fig15_kinetics_along_runs",
+    ]:
         n = figure(doc, n, s, found)
 
     para(doc, "2. Verification (Part 4)", bold=True, size=12)
